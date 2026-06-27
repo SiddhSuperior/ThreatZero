@@ -204,7 +204,7 @@ function QuestionScreen({
       exit={{ opacity: 0, x: -50 }}
       transition={{ duration: 0.4 }}
     >
-      <Card className="glass-strong border-border/50 max-w-2xl mx-auto">
+      <Card className="glass-strong card-glow-purple border-border/50 max-w-2xl mx-auto">
         <CardContent className="p-6 sm:p-8 space-y-6">
           {/* Header: Question number, timer, progress */}
           <div className="flex items-center justify-between">
@@ -409,7 +409,7 @@ function ResultsScreen({
 
             <div>
               <motion.p
-                className="text-5xl font-bold mb-2"
+                className="text-5xl font-bold mb-2 stat-number"
                 style={{ color: feedbackColor }}
               >
                 <AnimatedCounter value={percentage} />%

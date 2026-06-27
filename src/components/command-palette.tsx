@@ -72,7 +72,7 @@ export function CommandPalette() {
       >
         <Search className="h-3.5 w-3.5" />
         <span>Search...</span>
-        <kbd className="ml-2 px-1.5 py-0.5 rounded bg-slate-700/50 text-[10px] font-mono text-muted-foreground">⌘K</kbd>
+        <kbd className="kbd ml-2">⌘K</kbd>
       </button>
 
       <CommandDialog open={open} onOpenChange={setOpen}>

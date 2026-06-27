@@ -163,6 +163,47 @@ export function AnimatedBackground() {
         />
       ))}
 
+      {/* Extra slow-drifting particles (R4-B polish) */}
+      {[
+        { x: 18, y: 30, size: 3, dur: 22, delay: 0 },
+        { x: 72, y: 60, size: 2, dur: 28, delay: 3 },
+        { x: 45, y: 80, size: 3, dur: 25, delay: 6 },
+      ].map((p, i) => (
+        <motion.div
+          key={`drift-particle-${i}`}
+          className="absolute rounded-full bg-cyan/40"
+          style={{
+            left: `${p.x}%`,
+            top: `${p.y}%`,
+            width: p.size,
+            height: p.size,
+            boxShadow: '0 0 6px rgba(0,229,255,0.5)',
+          }}
+          animate={{
+            x: [0, 60, -30, 0],
+            y: [0, -50, 20, 0],
+            opacity: [0.2, 0.5, 0.2],
+          }}
+          transition={{
+            duration: p.dur,
+            delay: p.delay,
+            repeat: Infinity,
+            ease: 'easeInOut',
+          }}
+        />
+      ))}
+
+      {/* CSS-class scanline overlay (very subtle, R4-B polish) */}
+      <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div
+          className="animate-scanline absolute left-0 right-0 h-px"
+          style={{
+            background: 'linear-gradient(90deg, transparent, rgba(0,229,255,0.6), transparent)',
+            opacity: 0.05,
+          }}
+        />
+      </div>
+
       {/* Scan Line Effect */}
       <div className="absolute inset-0 overflow-hidden">
         <motion.div

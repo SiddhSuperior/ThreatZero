@@ -20,6 +20,7 @@ import AboutPage from '@/components/pages/about-page'
 import ContactPage from '@/components/pages/contact-page'
 import SecurityToolsPage from '@/components/pages/security-tools-page'
 import ThreatMapPage from '@/components/pages/threat-map-page'
+import NewsPage from '@/components/pages/news-page'
 import { Preloader } from '@/components/preloader'
 import { AnimatePresence, motion } from 'framer-motion'
 
@@ -38,6 +39,7 @@ function PageRenderer() {
     contact: <ContactPage />,
     tools: <SecurityToolsPage />,
     threatmap: <ThreatMapPage />,
+    news: <NewsPage />,
   }
 
   return (

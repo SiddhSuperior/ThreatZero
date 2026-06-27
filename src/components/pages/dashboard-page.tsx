@@ -105,7 +105,7 @@ function CircularGauge({ value, size = 160, strokeWidth = 10 }: { value: number;
         </defs>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-4xl font-bold gradient-text">{animatedValue}</span>
+        <span className="text-4xl font-bold gradient-text stat-number">{animatedValue}</span>
         <span className="text-xs text-muted-foreground">/ 100</span>
       </div>
     </div>
@@ -407,7 +407,7 @@ export default function DashboardPage() {
           </h1>
           <p className="mt-2 text-muted-foreground">Monitor your cybersecurity posture and track your learning journey</p>
         </div>
-        <div className="flex flex-col items-center gap-2">
+        <div className="card-glow-cyan flex flex-col items-center gap-2 rounded-xl border border-cyan/10 p-4">
           <CircularGauge value={securityScore} />
           <span className="text-sm font-medium text-muted-foreground">Overall Security Score</span>
         </div>

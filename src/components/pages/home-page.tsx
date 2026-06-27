@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, type Variants } from 'framer-motion'
 import {
   Shield,
   Search,
@@ -273,7 +273,7 @@ function SecurityTipBanner() {
 }
 
 // ─── Container Animation Variants ──────────────────────────
-const staggerContainer = {
+const staggerContainer: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -281,7 +281,7 @@ const staggerContainer = {
   },
 }
 
-const fadeUp = {
+const fadeUp: Variants = {
   hidden: { opacity: 0, y: 30 },
   visible: {
     opacity: 1,
@@ -549,7 +549,7 @@ function StatisticsSection() {
                 {/* Top gradient line */}
                 <div className="h-0.5 w-full bg-gradient-to-r from-cyan via-cyber-teal to-cyber-purple" />
                 <CardContent className="px-6 py-6">
-                  <div className="text-3xl sm:text-4xl font-bold text-cyan mb-2">
+                  <div className="text-3xl sm:text-4xl font-bold text-cyan mb-2 stat-number">
                     <AnimatedCounter value={stat.value} suffix={stat.suffix} />
                   </div>
                   <h3 className="text-foreground font-semibold text-sm sm:text-base mb-1">
@@ -1256,12 +1256,24 @@ export function HomePage() {
       <HeroSection />
       <SecurityTipBanner />
       <FeaturesSection />
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8" aria-hidden="true">
+        <div className="divider-cyber" />
+      </div>
       <StatisticsSection />
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8" aria-hidden="true">
+        <div className="divider-cyber" />
+      </div>
       <ThreatFeedSection />
       <SecurityChecklistSection />
       <WhyThreatZeroSection />
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8" aria-hidden="true">
+        <div className="divider-cyber" />
+      </div>
       <SecurityGlossarySection />
       <TestimonialsSection />
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8" aria-hidden="true">
+        <div className="divider-cyber" />
+      </div>
       <DemoPreviewSection />
       <CTASection />
     </main>

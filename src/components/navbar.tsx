@@ -23,6 +23,7 @@ const navLinks: NavLink[] = [
   { id: 'quiz', label: 'Quiz' },
   { id: 'tools', label: 'Security Tools' },
   { id: 'threatmap', label: 'Threat Map' },
+  { id: 'news', label: 'News' },
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'assistant', label: 'AI Assistant' },
   { id: 'about', label: 'About' },
@@ -54,7 +55,7 @@ export function Navbar() {
       className={cn(
         'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
         scrolled
-          ? 'glass-strong shadow-lg shadow-black/20'
+          ? 'glass-strong shadow-lg shadow-black/20 bg-radial-cyan border-b border-glow-cyan'
           : 'bg-transparent'
       )}
     >
@@ -63,7 +64,7 @@ export function Navbar() {
           {/* Logo */}
           <motion.button
             onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2 group"
+            className="flex items-center gap-2 group hover-scale-105"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >

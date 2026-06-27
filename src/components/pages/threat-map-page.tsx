@@ -519,7 +519,8 @@ function ThreatRadar({ blips }: ThreatRadarProps) {
                 </TooltipTrigger>
                 <TooltipContent
                   side="top"
-                  className="glass-strong border border-cyan/20 text-foreground max-w-[260px] px-3 py-2"
+                  className="tooltip-cyber max-w-[260px] text-foreground"
+                  style={{ whiteSpace: 'normal' }}
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
@@ -1065,7 +1066,7 @@ export default function ThreatMapPage() {
           <motion.section variants={itemVariants} aria-label="Live threat radar and attack feed">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2">
-                <Card className="glass-strong card-accent card-lift h-full">
+                <Card className="glass-strong card-accent card-lift border-glow-cyan h-full">
                   <CardHeader className="border-b border-cyan/10">
                     <div className="flex items-start justify-between gap-3 flex-wrap">
                       <div>

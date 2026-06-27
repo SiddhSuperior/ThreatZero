@@ -45,8 +45,15 @@ export function Footer() {
   }
 
   return (
-    <footer className="mt-auto glass-strong border-t border-cyan/10">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
+    <footer className="relative mt-auto glass-strong overflow-hidden">
+      {/* Cyber divider at top */}
+      <div className="divider-cyber" aria-hidden="true" />
+      {/* Subtle purple radial overlay */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-30 bg-radial-purple"
+        aria-hidden="true"
+      />
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
           {/* Brand Section */}
           <div className="sm:col-span-2 lg:col-span-1">
@@ -58,7 +65,7 @@ export function Footer() {
               className="flex items-center gap-2 mb-4"
             >
               <Shield className="h-7 w-7 text-cyan" />
-              <span className="gradient-text text-xl font-bold">ThreatZero</span>
+              <span className="gradient-text text-glow-soft text-xl font-bold">ThreatZero</span>
             </motion.div>
             <p className="text-muted-foreground text-sm leading-relaxed mb-6 max-w-xs">
               AI-powered cybersecurity awareness platform. Stay one step ahead of cyber threats with interactive learning and intelligent security tools.
@@ -69,7 +76,7 @@ export function Footer() {
                   key={social.label}
                   href={social.href}
                   aria-label={social.label}
-                  className="flex items-center justify-center w-9 h-9 rounded-lg bg-white/5 border border-cyan/10 text-muted-foreground hover:text-cyan hover:border-cyan/30 hover:bg-cyan/5 transition-all duration-200"
+                  className="hover-scale-105 flex items-center justify-center w-9 h-9 rounded-lg bg-white/5 border border-cyan/10 text-muted-foreground hover:text-cyan hover:border-cyan/30 hover:bg-cyan/5 transition-all duration-200"
                 >
                   <social.icon className="h-4 w-4" />
                 </a>

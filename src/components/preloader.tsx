@@ -23,7 +23,7 @@ export function Preloader() {
         >
           <div className="relative flex flex-col items-center gap-6">
             {/* Rotating rings */}
-            <div className="relative h-24 w-24">
+            <div className="relative h-24 w-24 rounded-full ring-pulse">
               <div className="absolute inset-0 rounded-full border-2 border-cyan/20" />
               <div className="absolute inset-0 rounded-full border-t-2 border-cyan animate-cyber-spin" />
               <div
@@ -64,6 +64,17 @@ export function Preloader() {
                 transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }}
               />
             </div>
+
+            {/* Secure connection initialization text */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.6 }}
+              className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground flex items-center"
+            >
+              <span>INITIALIZING SECURE CONNECTION</span>
+              <span className="animate-caret ml-0.5 text-cyan">_</span>
+            </motion.div>
           </div>
         </motion.div>
       )}
