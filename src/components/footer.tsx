@@ -1,7 +1,8 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Shield, Mail, Github, Twitter, Linkedin, ExternalLink } from 'lucide-react'
+import { Mail, Github, Twitter, Linkedin, ExternalLink } from 'lucide-react'
+import Image from 'next/image'
 import { useAppStore, type PageId } from '@/store/app-store'
 import { Separator } from '@/components/ui/separator'
 
@@ -64,9 +65,14 @@ export function Footer() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5 }}
-              className="flex items-center gap-2 mb-4"
+              className="flex items-center gap-2.5 mb-4"
             >
-              <Shield className="h-7 w-7 text-cyan" />
+              <Image
+                src="/logo.png"
+                alt="ThreatZero Logo"
+                width={32}
+                height={32}
+              />
               <span className="gradient-text text-glow-soft text-xl font-bold">ThreatZero</span>
             </motion.div>
             <p className="text-muted-foreground text-sm leading-relaxed mb-6 max-w-xs">

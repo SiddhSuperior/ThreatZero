@@ -15,7 +15,6 @@ import {
   Cpu,
   Wrench,
   BarChart3,
-  Star,
   Zap,
   Eye,
   CheckCircle2,
@@ -35,7 +34,7 @@ import { useProgressStore } from '@/store/progress-store'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { features, statistics, testimonials, securityTips } from '@/data/content'
+import { features, statistics, securityTips } from '@/data/content'
 import { threatFeed, glossaryTerms } from '@/data/threat-feed'
 import { useUserProgress } from '@/hooks/use-user-progress'
 
@@ -112,20 +111,6 @@ function AnimatedCounter({ value, suffix }: { value: number; suffix: string }) {
     <span ref={ref} className="tabular-nums">
       {count.toLocaleString()}{suffix}
     </span>
-  )
-}
-
-// ─── Star Rating ────────────────────────────────────────────
-function StarRating({ rating }: { rating: number }) {
-  return (
-    <div className="flex gap-0.5">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <Star
-          key={i}
-          className={`h-4 w-4 ${i < rating ? 'fill-cyber-amber text-cyber-amber' : 'text-muted-foreground/30'}`}
-        />
-      ))}
-    </div>
   )
 }
 
@@ -773,62 +758,6 @@ function SecurityChecklistSection() {
   )
 }
 
-// ─── Testimonials Section ──────────────────────────────────
-function TestimonialsSection() {
-  return (
-    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
-        >
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
-            What Our <span className="gradient-text">Users Say</span>
-          </h2>
-          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Join thousands of users who have strengthened their cybersecurity knowledge with ThreatZero.
-          </p>
-        </motion.div>
-
-        <motion.div
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-50px' }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-        >
-          {testimonials.map((testimonial) => (
-            <motion.div key={testimonial.id} variants={fadeUp}>
-              <Card className="glass border-cyan/10 h-full hover:border-cyan/20 transition-all duration-300 hover:-translate-y-0.5 py-0 overflow-hidden">
-                <div className="h-0.5 w-full bg-gradient-to-r from-cyber-purple/50 via-cyan/50 to-transparent" />
-                <CardContent className="px-6 py-6">
-                  <StarRating rating={testimonial.rating} />
-                  <p className="text-muted-foreground text-sm leading-relaxed my-4">
-                    &ldquo;{testimonial.content}&rdquo;
-                  </p>
-                  <div className="flex items-center gap-3 mt-auto">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan/20 to-cyber-purple/20 border border-cyan/20 flex items-center justify-center text-cyan text-sm font-semibold">
-                      {testimonial.avatar}
-                    </div>
-                    <div>
-                      <p className="text-foreground text-sm font-medium">{testimonial.name}</p>
-                      <p className="text-muted-foreground text-xs">{testimonial.role}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          ))}
-        </motion.div>
-      </div>
-    </section>
-  )
-}
-
 // ─── Threat Feed Section ────────────────────────────────────
 function ThreatFeedSection() {
   const [filter, setFilter] = useState<string>('All')
@@ -1274,10 +1203,6 @@ export function HomePage() {
         <div className="divider-cyber" />
       </div>
       <SecurityGlossarySection />
-      <TestimonialsSection />
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8" aria-hidden="true">
-        <div className="divider-cyber" />
-      </div>
       <DemoPreviewSection />
       <CTASection />
     </main>
