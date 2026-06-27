@@ -13,6 +13,20 @@ import {
   Target,
   Clock,
   ArrowRight,
+  GraduationCap,
+  Award,
+  Crown,
+  Star,
+  Wrench,
+  Settings,
+  CheckCircle,
+  ShieldCheck,
+  Trophy,
+  Flame,
+  Zap,
+  Heart,
+  Sparkles,
+  type LucideIcon,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -32,6 +46,8 @@ import {
 } from 'recharts'
 import { dashboardData } from '@/data/dashboard'
 import { useAppStore } from '@/store/app-store'
+import { useProgressStore, type Achievement, type AchievementTier } from '@/store/progress-store'
+import { AchievementsPanel } from '@/components/achievements-panel'
 
 // ─── Circular Gauge ──────────────────────────────────────────
 function CircularGauge({ value, size = 160, strokeWidth = 10 }: { value: number; size?: number; strokeWidth?: number }) {
@@ -138,6 +154,220 @@ const itemVariants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
 }
 
+// ─── R3-D: Achievement system helpers ───────────────────────
+const ACHIEVEMENT_ICON_MAP: Record<string, LucideIcon> = {
+  GraduationCap,
+  Award,
+  Crown,
+  Star,
+  Wrench,
+  Settings,
+  CheckCircle,
+  ShieldCheck,
+  Trophy,
+  Flame,
+  Zap,
+  Heart,
+}
+
+const TIER_COLOR_HEX: Record<AchievementTier, string> = {
+  bronze: '#CD7F32',
+  silver: '#C0C0C0',
+  gold: '#FFD700',
+  platinum: '#E5E4E2',
+}
+
+const TIER_GLOW_CLASS: Record<AchievementTier, string> = {
+  bronze: 'glow-cyan',
+  silver: 'glow-purple',
+  gold: 'glow-cyan glow-purple',
+  platinum: 'glow-cyan-strong',
+}
+
+function formatEarnedAgo(earnedAt: number): string {
+  const diffMs = Date.now() - earnedAt
+  const sec = Math.floor(diffMs / 1000)
+  if (sec < 60) return 'Earned just now'
+  const min = Math.floor(sec / 60)
+  if (min < 60) return `Earned ${min}m ago`
+  const hr = Math.floor(min / 60)
+  if (hr < 24) return `Earned ${hr}h ago`
+  const day = Math.floor(hr / 24)
+  if (day < 30) return `Earned ${day}d ago`
+  const mo = Math.floor(day / 30)
+  return `Earned ${mo}mo ago`
+}
+
+const achievementsGridContainer = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.05 },
+  },
+}
+
+const achievementsGridItem = {
+  hidden: { opacity: 0, y: 16, scale: 0.96 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.4, ease: 'easeOut' as const },
+  },
+}
+
+function AchievementCard({ ach }: { ach: Achievement }) {
+  const earned = ach.earnedAt !== null
+  const Icon = ACHIEVEMENT_ICON_MAP[ach.icon] ?? Trophy
+  const tierColor = TIER_COLOR_HEX[ach.tier]
+  const glowClass = TIER_GLOW_CLASS[ach.tier]
+
+  return (
+    <motion.div variants={achievementsGridItem}>
+      <Card
+        className={`glass card-accent h-full p-4 flex flex-col items-center text-center transition-all duration-300 ${
+          earned ? `${glowClass} hover:-translate-y-1` : 'opacity-60'
+        }`}
+        style={earned ? { borderColor: `${tierColor}55` } : undefined}
+      >
+        {/* Icon */}
+        <div
+          className="flex h-12 w-12 items-center justify-center rounded-xl mb-3"
+          style={{
+            background: earned ? `${tierColor}1a` : 'rgba(255,255,255,0.04)',
+            border: `1px solid ${earned ? `${tierColor}55` : 'rgba(255,255,255,0.08)'}`,
+          }}
+        >
+          <Icon
+            className={`h-6 w-6 ${earned ? '' : 'text-muted-foreground/30 grayscale'}`}
+            style={earned ? { color: tierColor } : undefined}
+          />
+        </div>
+
+        {/* Title */}
+        <p className="text-sm font-semibold text-foreground leading-tight mb-1">{ach.title}</p>
+
+        {/* Description */}
+        <p className="text-xs text-muted-foreground leading-snug line-clamp-2 mb-3">
+          {ach.description}
+        </p>
+
+        {/* Tier badge */}
+        <span
+          className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide mb-2"
+          style={{
+            background: earned ? `${tierColor}1a` : 'rgba(255,255,255,0.04)',
+            color: earned ? tierColor : '#64748b',
+            border: `1px solid ${earned ? `${tierColor}55` : 'rgba(255,255,255,0.08)'}`,
+          }}
+        >
+          {ach.tier}
+        </span>
+
+        {/* Status footer */}
+        <p className="text-[10px] text-muted-foreground/70 mt-auto pt-2 border-t border-white/5 w-full">
+          {earned ? formatEarnedAgo(ach.earnedAt as number) : 'Locked'}
+        </p>
+      </Card>
+    </motion.div>
+  )
+}
+
+function AchievementsSection() {
+  const achievements = useProgressStore((s) => s.achievements)
+  const totalQuizzesTaken = useProgressStore((s) => s.totalQuizzesTaken)
+  const bestQuizScore = useProgressStore((s) => s.bestQuizScore)
+  const currentStreak = useProgressStore((s) => s.currentStreak)
+
+  const earnedCount = achievements.filter((a) => a.earnedAt !== null).length
+  const totalCount = achievements.length
+
+  const stats = [
+    {
+      label: 'Total Earned',
+      value: `${earnedCount}/${totalCount}`,
+      Icon: Trophy,
+      color: '#FFD700',
+    },
+    {
+      label: 'Quizzes Taken',
+      value: String(totalQuizzesTaken),
+      Icon: GraduationCap,
+      color: '#00E5FF',
+    },
+    {
+      label: 'Best Quiz Score',
+      value: `${bestQuizScore}%`,
+      Icon: Star,
+      color: '#8B5CF6',
+    },
+    {
+      label: 'Current Streak',
+      value: `${currentStreak} day${currentStreak === 1 ? '' : 's'}`,
+      Icon: Flame,
+      color: '#F59E0B',
+    },
+  ]
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cyber-amber/10 border border-cyber-amber/20">
+          <Sparkles className="h-5 w-5 text-cyber-amber" />
+        </div>
+        <div>
+          <h2 className="text-xl font-bold">
+            <span className="gradient-text">Achievements</span>
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Unlock badges by exploring ThreatZero and improving your security posture.
+          </p>
+        </div>
+      </div>
+
+      {/* Stats Strip */}
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+        {stats.map((s) => {
+          const Icon = s.Icon
+          return (
+            <Card key={s.label} className="glass card-accent">
+              <CardContent className="p-4 flex items-center gap-3">
+                <div
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                  style={{ background: `${s.color}1a`, border: `1px solid ${s.color}33` }}
+                >
+                  <Icon className="h-4 w-4" style={{ color: s.color }} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-lg font-bold text-foreground leading-tight truncate">
+                    {s.value}
+                  </p>
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    {s.label}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          )
+        })}
+      </div>
+
+      {/* Achievements Grid */}
+      <motion.div
+        variants={achievementsGridContainer}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"
+      >
+        {achievements.map((ach) => (
+          <AchievementCard key={ach.id} ach={ach} />
+        ))}
+      </motion.div>
+    </div>
+  )
+}
+
 // ─── Main Component ──────────────────────────────────────────
 export default function DashboardPage() {
   const { setCurrentPage } = useAppStore()
@@ -186,14 +416,14 @@ export default function DashboardPage() {
       {/* ─── Stat Cards ────────────────────────────────────── */}
       <motion.div variants={itemVariants} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Learning Progress */}
-        <Card className="glass border-0">
+        <Card className="card-shine glass border-0">
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-cyan/10">
                   <TrendingUp className="h-5 w-5 text-cyan" />
                 </div>
-                <span className="text-sm text-muted-foreground">Learning</span>
+                <span className="badge-cyber">Learning</span>
               </div>
               <span className="text-lg font-bold text-cyan">{learningProgress}%</span>
             </div>
@@ -203,14 +433,14 @@ export default function DashboardPage() {
         </Card>
 
         {/* Completed Lessons */}
-        <Card className="glass border-0">
+        <Card className="card-shine glass border-0">
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-cyber-purple/10">
                   <BookOpen className="h-5 w-5 text-cyber-purple" />
                 </div>
-                <span className="text-sm text-muted-foreground">Lessons</span>
+                <span className="badge-cyber">Lessons</span>
               </div>
               <span className="text-lg font-bold text-cyber-purple">
                 {completedLessons}/{totalLessons}
@@ -222,14 +452,14 @@ export default function DashboardPage() {
         </Card>
 
         {/* Password Health */}
-        <Card className="glass border-0">
+        <Card className="card-shine glass border-0">
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-cyber-green/10">
                   <Lock className="h-5 w-5 text-cyber-green" />
                 </div>
-                <span className="text-sm text-muted-foreground">Password Health</span>
+                <span className="badge-cyber">Password</span>
               </div>
               <span className={`text-lg font-bold ${passwordHealth >= 80 ? 'text-cyber-green' : passwordHealth >= 50 ? 'text-cyber-amber' : 'text-cyber-red'}`}>
                 {passwordHealth}%
@@ -243,14 +473,14 @@ export default function DashboardPage() {
         </Card>
 
         {/* Quiz Score */}
-        <Card className="glass border-0">
+        <Card className="card-shine glass border-0">
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-cyber-amber/10">
                   <Target className="h-5 w-5 text-cyber-amber" />
                 </div>
-                <span className="text-sm text-muted-foreground">Quiz Score</span>
+                <span className="badge-cyber">Quiz</span>
               </div>
               <span className={`text-lg font-bold ${quizScore >= 80 ? 'text-cyber-green' : quizScore >= 50 ? 'text-cyber-amber' : 'text-cyber-red'}`}>
                 {quizScore}%
@@ -277,6 +507,11 @@ export default function DashboardPage() {
             </div>
           </CardContent>
         </Card>
+      </motion.div>
+
+      {/* ─── Achievements ──────────────────────────────────── */}
+      <motion.div variants={itemVariants}>
+        <AchievementsPanel />
       </motion.div>
 
       {/* ─── Charts Row ────────────────────────────────────── */}
@@ -464,6 +699,11 @@ export default function DashboardPage() {
           </Card>
         </motion.div>
       </div>
+
+      {/* ─── R3-D: Achievements Section ───────────────────── */}
+      <motion.div variants={itemVariants}>
+        <AchievementsSection />
+      </motion.div>
     </motion.div>
   )
 }

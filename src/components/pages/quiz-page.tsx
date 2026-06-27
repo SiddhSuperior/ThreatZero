@@ -19,6 +19,8 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { quizQuestions, type QuizQuestion } from '@/data/quiz-questions'
+import { useUserProgress } from '@/hooks/use-user-progress'
+import { useProgressStore } from '@/store/progress-store'
 
 // ─── Types ──────────────────────────────────────────────────
 type QuizPhase = 'start' | 'question' | 'answered' | 'results'
@@ -526,6 +528,40 @@ export default function QuizPage() {
   const [selectedOption, setSelectedOption] = useState<number | null>(null)
   const [timeLeft, setTimeLeft] = useState(30)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
+  const { recordQuizResult } = useUserProgress()
+  const recordQuizResultRef = useRef(recordQuizResult)
+  useEffect(() => {
+    recordQuizResultRef.current = recordQuizResult
+  }, [recordQuizResult])
+  // Keep a ref to `answers` so handleNext can read the latest value
+  // without being recreated on every answer change (preserves useCallback memo).
+  const answersRef = useRef(answers)
+  useEffect(() => {
+    answersRef.current = answers
+  }, [answers])
+
+  // ── R3-D: record quiz result into the persisted progress store ──────────
+  const addQuizResult = useProgressStore((s) => s.addQuizResult)
+  const quizResultRecordedRef = useRef(false)
+  useEffect(() => {
+    if (phase === 'results' && !quizResultRecordedRef.current) {
+      const correctCount = answersRef.current.filter((a) => a.correct).length
+      const total = quizQuestions.length
+      const score = total > 0 ? Math.round((correctCount / total) * 100) : 0
+      addQuizResult({
+        score,
+        correctAnswers: correctCount,
+        totalQuestions: total,
+        category: 'General Cybersecurity',
+      })
+      quizResultRecordedRef.current = true
+    }
+    // Reset the guard whenever we leave the results screen so a fresh
+    // quiz run will be recorded again.
+    if (phase !== 'results') {
+      quizResultRecordedRef.current = false
+    }
+  }, [phase, addQuizResult])
 
   const currentQuestion = quizQuestions[currentQuestionIndex]
   const answered = phase === 'answered'
@@ -585,6 +621,9 @@ export default function QuizPage() {
       setTimeLeft(30)
       setPhase('question')
     } else {
+      // Compute final score and record it for achievements
+      const correctCount = answersRef.current.filter((a) => a.correct).length
+      recordQuizResultRef.current(correctCount, quizQuestions.length)
       setPhase('results')
     }
   }, [currentQuestionIndex])

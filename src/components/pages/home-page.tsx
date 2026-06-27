@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { motion, useInView, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
   Shield,
   Search,
@@ -23,12 +23,21 @@ import {
   Terminal,
   ChevronRight,
   Lightbulb,
+  Newspaper,
+  Activity,
+  Database,
+  BookOpen,
+  Radio,
+  Flame,
 } from 'lucide-react'
 import { useAppStore, type PageId } from '@/store/app-store'
+import { useProgressStore } from '@/store/progress-store'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { features, statistics, testimonials, securityTips } from '@/data/content'
+import { threatFeed, glossaryTerms } from '@/data/threat-feed'
+import { useUserProgress } from '@/hooks/use-user-progress'
 
 // ─── Icon Mapping ───────────────────────────────────────────
 const iconMap: Record<string, React.ElementType> = {
@@ -40,37 +49,64 @@ const iconMap: Record<string, React.ElementType> = {
   GraduationCap,
 }
 
-// ─── Animated Counter (Fixed: triggers immediately on mount) ───
+// ─── Animated Counter (Fixed: triggers on in-view with IntersectionObserver fallback) ───
 function AnimatedCounter({ value, suffix }: { value: number; suffix: string }) {
   const [count, setCount] = useState(0)
   const ref = useRef<HTMLSpanElement>(null)
-  const isInView = useInView(ref, { once: true, margin: '-50px' })
-  const hasAnimated = useRef(false)
+  const [started, setStarted] = useState(false)
 
   useEffect(() => {
-    if (!isInView || hasAnimated.current) return
-    hasAnimated.current = true
+    if (!ref.current || started) return
 
-    const duration = 2000
-    const startTime = Date.now()
+    const startAnimation = () => {
+      if (started) return
+      setStarted(true)
+      const duration = 1800
+      const startTime = Date.now()
 
-    const timer = setInterval(() => {
-      const elapsed = Date.now() - startTime
-      const progress = Math.min(elapsed / duration, 1)
-      // Ease out cubic
-      const eased = 1 - Math.pow(1 - progress, 3)
-      const current = Math.round(eased * value)
+      const timer = setInterval(() => {
+        const elapsed = Date.now() - startTime
+        const progress = Math.min(elapsed / duration, 1)
+        // Ease out cubic
+        const eased = 1 - Math.pow(1 - progress, 3)
+        const current = Math.round(eased * value)
 
-      setCount(current)
+        setCount(current)
 
-      if (progress >= 1) {
-        clearInterval(timer)
-        setCount(value)
+        if (progress >= 1) {
+          clearInterval(timer)
+          setCount(value)
+        }
+      }, 16)
+    }
+
+    // Try IntersectionObserver first; fallback to timeout for SSR / edge cases
+    if (typeof IntersectionObserver !== 'undefined') {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              startAnimation()
+              observer.disconnect()
+            }
+          })
+        },
+        { threshold: 0.15, rootMargin: '0px 0px -50px 0px' }
+      )
+      observer.observe(ref.current)
+
+      // Safety fallback: if not triggered in 1.2s, force start
+      const fallback = setTimeout(startAnimation, 1200)
+
+      return () => {
+        observer.disconnect()
+        clearTimeout(fallback)
       }
-    }, 16)
-
-    return () => clearInterval(timer)
-  }, [isInView, value])
+    } else {
+      // No IntersectionObserver support — animate immediately
+      startAnimation()
+    }
+  }, [value, started])
 
   return (
     <span ref={ref} className="tabular-nums">
@@ -287,12 +323,12 @@ function HeroSection() {
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.3, ease: 'easeOut' }}
-          className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-tight mb-6"
+          className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] mb-6"
         >
           <span>Stay One Step Ahead</span>
           <br className="hidden sm:block" />
           <span> of </span>
-          <span className="gradient-text">Cyber Threats</span>
+          <span className="text-gradient-animated">Cyber Threats</span>
         </motion.h1>
 
         {/* Typing animation line */}
@@ -325,7 +361,7 @@ function HeroSection() {
           <Button
             onClick={() => setCurrentPage('learn')}
             size="lg"
-            className="bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold px-8 py-6 text-base hover:shadow-lg hover:shadow-cyan/25 transition-all duration-300"
+            className="bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold px-8 py-6 text-base hover:shadow-lg hover:shadow-cyan/25 hover:glow-cyan-strong transition-all duration-300 w-full sm:w-auto"
           >
             Get Started
             <ArrowRight className="ml-2 h-5 w-5" />
@@ -334,7 +370,7 @@ function HeroSection() {
             onClick={() => setCurrentPage('about')}
             variant="outline"
             size="lg"
-            className="border-cyan/30 text-cyan hover:bg-cyan/5 hover:border-cyan/50 px-8 py-6 text-base transition-all duration-300"
+            className="border-cyan/30 text-cyan hover:bg-cyan/5 hover:border-cyan/50 px-8 py-6 text-base transition-all duration-300 w-full sm:w-auto"
           >
             Learn More
           </Button>
@@ -345,19 +381,22 @@ function HeroSection() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 1.2 }}
-          className="mt-12 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-sm"
+          className="mt-12 flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-sm"
         >
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-cyber-green animate-pulse" />
-            <span className="text-muted-foreground"><span className="text-foreground font-semibold">50K+</span> Users Protected</span>
+          <div className="badge-cyber">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyber-green animate-pulse-glow" />
+            <span className="text-foreground font-semibold tabular-nums">50K+</span>
+            <span className="text-muted-foreground normal-case tracking-normal">Users</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-cyber-amber animate-pulse" />
-            <span className="text-muted-foreground"><span className="text-foreground font-semibold">10</span> Learning Modules</span>
+          <div className="badge-cyber">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyber-amber animate-pulse-glow" />
+            <span className="text-foreground font-semibold tabular-nums">10</span>
+            <span className="text-muted-foreground normal-case tracking-normal">Modules</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-cyan animate-pulse" />
-            <span className="text-muted-foreground"><span className="text-foreground font-semibold">6</span> Security Tools</span>
+          <div className="badge-cyber">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan animate-pulse-glow" />
+            <span className="text-foreground font-semibold tabular-nums">6</span>
+            <span className="text-muted-foreground normal-case tracking-normal">Tools</span>
           </div>
         </motion.div>
 
@@ -442,7 +481,7 @@ function FeaturesSection() {
               <motion.div key={feature.id} variants={fadeUp}>
                 <Card
                   onClick={() => setCurrentPage(featurePageMap[feature.id] || 'home')}
-                  className="glass border-cyan/10 cursor-pointer group hover:border-cyan/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-cyan/5 py-0 overflow-hidden"
+                  className="card-shine glass border-cyan/10 cursor-pointer group hover:border-cyan/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-cyan/5 py-0 overflow-hidden"
                 >
                   {/* Top gradient bar */}
                   <div className="h-0.5 w-full" style={{ background: `linear-gradient(90deg, ${feature.color}, transparent)` }} />
@@ -617,7 +656,10 @@ function WhyThreatZeroSection() {
 
 // ─── Security Checklist Section ─────────────────────────────
 function SecurityChecklistSection() {
-  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({})
+  const { progress, toggleChecklistItem, hydrated } = useUserProgress()
+  // R3-D: also sync checklist state into the persisted progress store
+  // so the new achievements system can react to checklist progress.
+  const setChecklistItem = useProgressStore((s) => s.setChecklistItem)
   const checklistItems = [
     { id: '2fa', label: 'Enable two-factor authentication on all accounts', category: 'Auth' },
     { id: 'password-mgr', label: 'Use a password manager for unique passwords', category: 'Password' },
@@ -629,11 +671,17 @@ function SecurityChecklistSection() {
     { id: 'antivirus', label: 'Install reputable antivirus software', category: 'Malware' },
   ]
 
+  const completedSet = new Set(progress.checklistCompleted)
+  const isChecked = (id: string) => completedSet.has(id)
+
   const toggleItem = (id: string) => {
-    setCheckedItems(prev => ({ ...prev, [id]: !prev[id] }))
+    // Mirror the new state into the persisted progress store.
+    setChecklistItem(id, !isChecked(id))
+    // Preserve existing behavior (old achievements panel + UI persistence).
+    toggleChecklistItem(id)
   }
 
-  const completedCount = Object.values(checkedItems).filter(Boolean).length
+  const completedCount = hydrated ? progress.checklistCompleted.length : 0
   const percentage = Math.round((completedCount / checklistItems.length) * 100)
 
   return (
@@ -689,7 +737,7 @@ function SecurityChecklistSection() {
                   key={item.id}
                   onClick={() => toggleItem(item.id)}
                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 text-left ${
-                    checkedItems[item.id]
+                    isChecked(item.id)
                       ? 'bg-cyber-green/5 border border-cyber-green/20'
                       : 'bg-slate-800/30 border border-transparent hover:border-cyan/10 hover:bg-slate-800/50'
                   }`}
@@ -697,14 +745,14 @@ function SecurityChecklistSection() {
                   whileTap={{ scale: 0.99 }}
                 >
                   <div className={`w-5 h-5 rounded flex items-center justify-center shrink-0 transition-all duration-200 ${
-                    checkedItems[item.id]
+                    isChecked(item.id)
                       ? 'bg-cyber-green text-white'
                       : 'border border-muted-foreground/30'
                   }`}>
-                    {checkedItems[item.id] && <CheckCircle2 className="h-3.5 w-3.5" />}
+                    {isChecked(item.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
                   </div>
                   <span className={`text-sm flex-1 transition-colors duration-200 ${
-                    checkedItems[item.id] ? 'text-cyber-green line-through' : 'text-foreground'
+                    isChecked(item.id) ? 'text-cyber-green line-through' : 'text-foreground'
                   }`}>
                     {item.label}
                   </span>
@@ -772,6 +820,259 @@ function TestimonialsSection() {
             </motion.div>
           ))}
         </motion.div>
+      </div>
+    </section>
+  )
+}
+
+// ─── Threat Feed Section ────────────────────────────────────
+function ThreatFeedSection() {
+  const [filter, setFilter] = useState<string>('All')
+  const categories = ['All', 'Phishing', 'Malware', 'Ransomware', 'Data Breach', 'Vulnerability', 'Social Engineering']
+
+  const filteredFeed = filter === 'All'
+    ? threatFeed
+    : threatFeed.filter(item => item.category === filter)
+
+  const severityColors = {
+    low: '#22C55E',
+    medium: '#F59E0B',
+    high: '#EF4444',
+    critical: '#DC2626',
+  }
+
+  return (
+    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-12"
+        >
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyber-red/10 border border-cyber-red/20 text-cyber-red text-xs font-medium mb-4">
+            <Radio className="h-3 w-3 animate-pulse" />
+            LIVE THREAT INTELLIGENCE
+          </div>
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4">
+            Real-Time <span className="gradient-text">Threat Feed</span>
+          </h2>
+          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+            Stay informed about the latest cybersecurity threats and incidents from around the world.
+          </p>
+        </motion.div>
+
+        {/* Category Filters */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.4 }}
+          className="flex flex-wrap items-center justify-center gap-2 mb-8"
+        >
+          {categories.map(cat => (
+            <button
+              key={cat}
+              onClick={() => setFilter(cat)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
+                filter === cat
+                  ? 'bg-cyan/15 text-cyan border border-cyan/30'
+                  : 'bg-slate-800/30 text-muted-foreground border border-transparent hover:border-cyan/10 hover:text-foreground'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </motion.div>
+
+        {/* Threat Feed List */}
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: '-50px' }}
+          className="space-y-3 max-h-[600px] overflow-y-auto pr-2"
+        >
+          {filteredFeed.map((item) => {
+            const severityColor = severityColors[item.severity]
+            return (
+              <motion.div key={item.id} variants={fadeUp}>
+                <Card className="glass border-cyan/10 hover:border-cyan/20 transition-all duration-300 py-0 overflow-hidden">
+                  <div className="h-0.5 w-full" style={{ background: `linear-gradient(90deg, ${severityColor}, transparent)` }} />
+                  <CardContent className="px-5 py-4">
+                    <div className="flex items-start gap-4">
+                      <div
+                        className="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center"
+                        style={{ backgroundColor: `${severityColor}15`, border: `1px solid ${severityColor}30` }}
+                      >
+                        <AlertTriangle className="h-5 w-5" style={{ color: severityColor }} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2 mb-1">
+                          <h3 className="font-semibold text-sm leading-snug">
+                            {item.title}
+                          </h3>
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] shrink-0 uppercase font-semibold"
+                            style={{ borderColor: `${severityColor}40`, color: severityColor }}
+                          >
+                            {item.severity}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed mb-2 line-clamp-2">
+                          {item.description}
+                        </p>
+                        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                          <Badge variant="outline" className="text-[10px] border-cyan/20 text-cyan">
+                            {item.category}
+                          </Badge>
+                          <span className="flex items-center gap-1">
+                            <Newspaper className="h-3 w-3" />
+                            {item.source}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Activity className="h-3 w-3" />
+                            {item.time}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )
+          })}
+        </motion.div>
+      </div>
+    </section>
+  )
+}
+
+// ─── Security Glossary Section ──────────────────────────────
+function SecurityGlossarySection() {
+  const [search, setSearch] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState<string>('All')
+  const categories = ['All', 'Threats', 'Defense', 'Network', 'Crypto', 'General']
+
+  const filtered = glossaryTerms.filter(term => {
+    const matchesSearch = term.term.toLowerCase().includes(search.toLowerCase()) ||
+      term.definition.toLowerCase().includes(search.toLowerCase())
+    const matchesCategory = selectedCategory === 'All' || term.category === selectedCategory
+    return matchesSearch && matchesCategory
+  })
+
+  const categoryColors: Record<string, string> = {
+    Threats: '#EF4444',
+    Defense: '#22C55E',
+    Network: '#3B82F6',
+    Crypto: '#8B5CF6',
+    General: '#F59E0B',
+  }
+
+  return (
+    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-12"
+        >
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan/10 border border-cyan/20 text-cyan text-xs font-medium mb-4">
+            <BookOpen className="h-3 w-3" />
+            KNOWLEDGE BASE
+          </div>
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4">
+            Security <span className="gradient-text">Glossary</span>
+          </h2>
+          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+            Essential cybersecurity terms and concepts explained. Search or filter by category.
+          </p>
+        </motion.div>
+
+        {/* Search & Filters */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.4 }}
+          className="flex flex-col sm:flex-row gap-3 mb-8"
+        >
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search terms..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-slate-800/40 border border-cyan/10 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-cyan/30 focus:ring-1 focus:ring-cyan/20 transition-all"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {categories.map(cat => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
+                  selectedCategory === cat
+                    ? 'bg-cyan/15 text-cyan border border-cyan/30'
+                    : 'bg-slate-800/30 text-muted-foreground border border-transparent hover:border-cyan/10 hover:text-foreground'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Glossary Grid */}
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: '-50px' }}
+          className="grid grid-cols-1 md:grid-cols-2 gap-3"
+        >
+          {filtered.map((term) => {
+            const color = categoryColors[term.category]
+            return (
+              <motion.div key={term.id} variants={fadeUp}>
+                <Card className="glass border-cyan/10 hover:border-cyan/20 transition-all duration-300 hover:-translate-y-0.5 py-0 overflow-hidden h-full">
+                  <div className="h-0.5 w-full" style={{ background: `linear-gradient(90deg, ${color}, transparent)` }} />
+                  <CardContent className="px-5 py-4">
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <h3 className="font-semibold text-base" style={{ color }}>
+                        {term.term}
+                      </h3>
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] shrink-0"
+                        style={{ borderColor: `${color}40`, color }}
+                      >
+                        {term.category}
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {term.definition}
+                    </p>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )
+          })}
+        </motion.div>
+
+        {filtered.length === 0 && (
+          <div className="text-center py-12 text-muted-foreground">
+            <BookOpen className="h-10 w-10 mx-auto mb-3 opacity-50" />
+            <p>No terms found. Try a different search.</p>
+          </div>
+        )}
       </div>
     </section>
   )
@@ -956,8 +1257,10 @@ export function HomePage() {
       <SecurityTipBanner />
       <FeaturesSection />
       <StatisticsSection />
+      <ThreatFeedSection />
       <SecurityChecklistSection />
       <WhyThreatZeroSection />
+      <SecurityGlossarySection />
       <TestimonialsSection />
       <DemoPreviewSection />
       <CTASection />

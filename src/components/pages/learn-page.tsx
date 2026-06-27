@@ -31,6 +31,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { learnTopics, type LearnTopic } from '@/data/learn-topics'
+import { useUserProgress } from '@/hooks/use-user-progress'
 
 // ─── Icon Mapping ───────────────────────────────────────────
 const iconMap: Record<string, React.ElementType> = {
@@ -168,9 +169,11 @@ function TopicDetailDialog({
 function TopicCard({
   topic,
   onLearnMore,
+  isRead = false,
 }: {
   topic: LearnTopic
   onLearnMore: (topic: LearnTopic) => void
+  isRead?: boolean
 }) {
   const IconComponent = iconMap[topic.icon] || Shield
 
@@ -184,9 +187,17 @@ function TopicCard({
         onClick={() => onLearnMore(topic)}
       >
         <CardContent className="p-6">
+          {/* Read indicator */}
+          {isRead && (
+            <div className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-cyber-green/15 px-2 py-0.5 text-[10px] font-medium text-cyber-green border border-cyber-green/30">
+              <CheckCircle2 className="h-3 w-3" />
+              Read
+            </div>
+          )}
+
           {/* Icon */}
           <div
-            className="flex items-center justify-center w-12 h-12 rounded-xl mb-4 transition-transform duration-300 group-hover:scale-110"
+            className="hover-lift-icon flex items-center justify-center w-12 h-12 rounded-xl mb-4 transition-transform duration-300 group-hover:scale-110"
             style={{
               backgroundColor: `${topic.color}15`,
               border: `1px solid ${topic.color}30`,
@@ -251,6 +262,7 @@ export default function LearnPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedTopic, setSelectedTopic] = useState<LearnTopic | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const { progress, recordTopicRead, hydrated } = useUserProgress()
 
   const filteredTopics = useMemo(() => {
     if (!searchQuery.trim()) return learnTopics
@@ -265,7 +277,10 @@ export default function LearnPage() {
   const handleLearnMore = (topic: LearnTopic) => {
     setSelectedTopic(topic)
     setDialogOpen(true)
+    recordTopicRead(topic.id)
   }
+
+  const readSet = new Set(progress.topicsRead)
 
   return (
     <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pt-24">
@@ -339,6 +354,7 @@ export default function LearnPage() {
                 key={topic.id}
                 topic={topic}
                 onLearnMore={handleLearnMore}
+                isRead={hydrated && readSet.has(topic.id)}
               />
             ))}
           </motion.div>

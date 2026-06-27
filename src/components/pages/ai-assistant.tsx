@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { findAIResponse } from '@/data/ai-responses'
+import { useUserProgress } from '@/hooks/use-user-progress'
 
 // ─── Types ───────────────────────────────────────────────────
 interface ChatMessage {
@@ -104,6 +105,8 @@ export default function AIAssistant() {
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const chatContainerRef = useRef<HTMLDivElement>(null)
+  const { recordToolUsed } = useUserProgress()
+  const hasRecordedAiUse = useRef(false)
 
   // Welcome message on mount
   useEffect(() => {
@@ -124,6 +127,12 @@ export default function AIAssistant() {
 
   const sendMessage = (text: string) => {
     if (!text.trim() || isTyping) return
+
+    // Record AI usage for achievements (once per session)
+    if (!hasRecordedAiUse.current) {
+      hasRecordedAiUse.current = true
+      recordToolUsed('ai-assistant')
+    }
 
     const userMessage: ChatMessage = {
       id: `user-${Date.now()}`,

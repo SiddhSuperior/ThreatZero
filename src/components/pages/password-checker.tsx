@@ -14,9 +14,14 @@ import {
   Lightbulb,
   Clock,
   Zap,
+  RefreshCw,
+  Copy,
+  CheckCheck,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { useUserProgress } from '@/hooks/use-user-progress'
 
 // ─── Types ──────────────────────────────────────────────────
 type StrengthLabel = 'Weak' | 'Fair' | 'Good' | 'Strong' | 'Very Strong'
@@ -204,10 +209,11 @@ function getStrengthIcon(label: StrengthLabel) {
 }
 
 // ─── Rule Row ───────────────────────────────────────────────
-function RuleRow({ label, passed }: { label: string; passed: boolean }) {
+function RuleRow({ label, passed, index = 0 }: { label: string; passed: boolean; index?: number }) {
   return (
     <motion.div
-      className="flex items-center gap-3 py-1.5"
+      className="animate-fade-up-stagger flex items-center gap-3 py-1.5"
+      style={{ '--stagger-i': index } as React.CSSProperties}
       initial={false}
       animate={{ opacity: 1 }}
     >
@@ -251,10 +257,163 @@ function RuleRow({ label, passed }: { label: string; passed: boolean }) {
   )
 }
 
+// ─── Password Generator ─────────────────────────────────────
+function PasswordGenerator({ onUsePassword }: { onUsePassword: (pw: string) => void }) {
+  const [generated, setGenerated] = useState('')
+  const [length, setLength] = useState(16)
+  const [useUpper, setUseUpper] = useState(true)
+  const [useLower, setUseLower] = useState(true)
+  const [useNumbers, setUseNumbers] = useState(true)
+  const [useSymbols, setUseSymbols] = useState(true)
+  const [copied, setCopied] = useState(false)
+
+  const generatePassword = () => {
+    let charset = ''
+    if (useLower) charset += 'abcdefghijklmnopqrstuvwxyz'
+    if (useUpper) charset += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    if (useNumbers) charset += '0123456789'
+    if (useSymbols) charset += '!@#$%^&*()_+-=[]{}|;:,.<>?'
+
+    if (!charset) {
+      setGenerated('')
+      return
+    }
+
+    const array = new Uint32Array(length)
+    crypto.getRandomValues(array)
+    let pw = ''
+    for (let i = 0; i < length; i++) {
+      pw += charset[array[i] % charset.length]
+    }
+    setGenerated(pw)
+    setCopied(false)
+  }
+
+  const copyToClipboard = async () => {
+    if (!generated) return
+    try {
+      await navigator.clipboard.writeText(generated)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  const handleUse = () => {
+    if (generated) onUsePassword(generated)
+  }
+
+  return (
+    <Card className="glass border-cyan/10">
+      <CardContent className="p-6 space-y-5">
+        <div className="flex items-center gap-2">
+          <div className="w-9 h-9 rounded-lg bg-cyber-purple/10 border border-cyber-purple/20 flex items-center justify-center">
+            <Zap className="h-4 w-4 text-cyber-purple" />
+          </div>
+          <div>
+            <h3 className="text-base font-semibold">Password Generator</h3>
+            <p className="text-xs text-muted-foreground">Generate a strong, random password</p>
+          </div>
+        </div>
+
+        {/* Generated Password Display */}
+        <div className="relative">
+          <div className="glass rounded-lg p-4 font-mono text-sm break-all min-h-[3rem] flex items-center border border-cyan/10">
+            {generated || <span className="text-muted-foreground">Click generate to create a password...</span>}
+          </div>
+          {generated && (
+            <div className="absolute right-2 top-2 flex gap-1">
+              <button
+                onClick={copyToClipboard}
+                aria-label="Copy password"
+                className="p-1.5 rounded-md bg-slate-800/60 hover:bg-cyan/20 text-muted-foreground hover:text-cyan transition-all"
+              >
+                {copied ? <CheckCheck className="h-3.5 w-3.5 text-cyber-green" /> : <Copy className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Length Slider */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs font-medium text-foreground">Length</label>
+            <span className="text-xs font-mono text-cyan">{length}</span>
+          </div>
+          <input
+            type="range"
+            min="8"
+            max="32"
+            value={length}
+            onChange={(e) => setLength(Number(e.target.value))}
+            className="w-full h-2 rounded-full appearance-none cursor-pointer bg-slate-700 accent-cyan"
+          />
+        </div>
+
+        {/* Character Options */}
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            { label: 'Uppercase (A-Z)', checked: useUpper, set: setUseUpper },
+            { label: 'Lowercase (a-z)', checked: useLower, set: setUseLower },
+            { label: 'Numbers (0-9)', checked: useNumbers, set: setUseNumbers },
+            { label: 'Symbols (!@#$)', checked: useSymbols, set: setUseSymbols },
+          ].map((opt) => (
+            <button
+              key={opt.label}
+              onClick={() => opt.set(!opt.checked)}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-all duration-200 ${
+                opt.checked
+                  ? 'bg-cyan/10 border border-cyan/30 text-cyan'
+                  : 'bg-slate-800/30 border border-transparent text-muted-foreground hover:border-cyan/10'
+              }`}
+            >
+              <div className={`w-3.5 h-3.5 rounded flex items-center justify-center ${opt.checked ? 'bg-cyan text-slate-950' : 'border border-muted-foreground/40'}`}>
+                {opt.checked && <Check className="w-2.5 h-2.5" />}
+              </div>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex gap-2">
+          <Button
+            onClick={generatePassword}
+            className="flex-1 bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-medium hover:shadow-lg hover:shadow-cyan/20"
+          >
+            <RefreshCw className="mr-2 h-4 w-4" />
+            Generate
+          </Button>
+          <Button
+            onClick={handleUse}
+            disabled={!generated}
+            variant="outline"
+            className="border-cyan/30 text-cyan hover:bg-cyan/5 hover:border-cyan/50"
+          >
+            Use This
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
 // ─── Main Password Checker Page ─────────────────────────────
 export default function PasswordChecker() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const { recordToolUsed } = useUserProgress()
+  const recordedPasswordPro = useRef(false)
+
+  const handlePasswordChange = (value: string) => {
+    setPassword(value)
+    // Record "Password Pro" achievement when user actually types a password
+    if (value.length >= 4 && !recordedPasswordPro.current) {
+      recordedPasswordPro.current = true
+      recordToolUsed('password-generator')
+    }
+  }
 
   const analysis = useMemo(() => analyzePassword(password), [password])
   const strengthColor = getStrengthColor(analysis.strengthLabel)
@@ -433,8 +592,8 @@ export default function PasswordChecker() {
               Requirements
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
-              {rules.map((rule) => (
-                <RuleRow key={rule.label} label={rule.label} passed={rule.passed} />
+              {rules.map((rule, i) => (
+                <RuleRow key={rule.label} label={rule.label} passed={rule.passed} index={i} />
               ))}
             </div>
           </motion.div>
@@ -461,7 +620,8 @@ export default function PasswordChecker() {
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.1 }}
-                  className="flex items-start gap-2 text-sm text-muted-foreground"
+                  className="animate-fade-up-stagger flex items-start gap-2 text-sm text-muted-foreground"
+                  style={{ '--stagger-i': i } as React.CSSProperties}
                 >
                   <span className="text-cyan mt-0.5">›</span>
                   {suggestion}
@@ -486,6 +646,16 @@ export default function PasswordChecker() {
           )}
         </CardContent>
       </Card>
+
+      {/* Password Generator */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.5 }}
+        className="mt-6"
+      >
+        <PasswordGenerator onUsePassword={(pw) => setPassword(pw)} />
+      </motion.div>
     </section>
   )
 }

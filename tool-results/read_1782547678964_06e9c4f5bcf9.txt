@@ -1,0 +1,1478 @@
+     1→'use client'
+     2→
+     3→import { useState, useMemo, useCallback } from 'react'
+     4→import { motion } from 'framer-motion'
+     5→import {
+     6→  ShieldCheck,
+     7→  ShieldAlert,
+     8→  ShieldQuestion,
+     9→  Mail,
+    10→  Hash as HashIcon,
+    11→  Globe,
+    12→  KeyRound,
+    13→  Copy,
+    14→  Check,
+    15→  RefreshCw,
+    16→  AlertTriangle,
+    17→  Search,
+    18→  Lock,
+    19→  Eye,
+    20→  EyeOff,
+    21→  Database,
+    22→  ChevronRight,
+    23→  Zap,
+    24→  Info,
+    25→  CheckCircle2,
+    26→  XCircle,
+    27→  AlertOctagon,
+    28→  ArrowLeft,
+    29→  Sparkles,
+    30→} from 'lucide-react'
+    31→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+    32→import { Button } from '@/components/ui/button'
+    33→import { Input } from '@/components/ui/input'
+    34→import { Label } from '@/components/ui/label'
+    35→import { Badge } from '@/components/ui/badge'
+    36→import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+    37→import { Slider } from '@/components/ui/slider'
+    38→import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+    39→import { useAppStore } from '@/store/app-store'
+    40→import { cn } from '@/lib/utils'
+    41→
+    42→// ============================================================================
+    43→// Shared Types
+    44→// ============================================================================
+    45→
+    46→type Severity = 'Safe' | 'Moderate' | 'High' | 'Critical'
+    47→
+    48→interface CopyButtonProps {
+    49→  value: string
+    50→  label?: string
+    51→  className?: string
+    52→}
+    53→
+    54→// ============================================================================
+    55→// Reusable Copy Button (inline "Copied!" state)
+    56→// ============================================================================
+    57→
+    58→function CopyButton({ value, label = 'Copy', className }: CopyButtonProps) {
+    59→  const [copied, setCopied] = useState(false)
+    60→
+    61→  const handleCopy = useCallback(async () => {
+    62→    try {
+    63→      await navigator.clipboard.writeText(value)
+    64→    } catch {
+    65→      // Fallback for older browsers / insecure contexts
+    66→      const textarea = document.createElement('textarea')
+    67→      textarea.value = value
+    68→      textarea.style.position = 'fixed'
+    69→      textarea.style.opacity = '0'
+    70→      document.body.appendChild(textarea)
+    71→      textarea.select()
+    72→      try {
+    73→        document.execCommand('copy')
+    74→      } catch {
+    75→        // swallow
+    76→      }
+    77→      document.body.removeChild(textarea)
+    78→    }
+    79→    setCopied(true)
+    80→    window.setTimeout(() => setCopied(false), 1500)
+    81→  }, [value])
+    82→
+    83→  return (
+    84→    <Button
+    85→      type="button"
+    86→      variant="outline"
+    87→      size="sm"
+    88→      onClick={handleCopy}
+    89→      className={cn('gap-1.5', className)}
+    90→      aria-label={copied ? 'Copied to clipboard' : label}
+    91→    >
+    92→      {copied ? (
+    93→        <>
+    94→          <Check className="h-3.5 w-3.5 text-cyber-green" />
+    95→          <span>Copied!</span>
+    96→        </>
+    97→      ) : (
+    98→        <>
+    99→          <Copy className="h-3.5 w-3.5" />
+   100→          <span>{label}</span>
+   101→        </>
+   102→      )}
+   103→    </Button>
+   104→  )
+   105→}
+   106→
+   107→// ============================================================================
+   108→// ─── 1. BREACH CHECKER ─────────────────────────────────────────────────────
+   109→// ============================================================================
+   110→
+   111→interface BreachRecord {
+   112→  name: string
+   113→  year: number
+   114→  records: string
+   115→  possibleDataTypes: string[]
+   116→}
+   117→
+   118→interface BreachHit {
+   119→  name: string
+   120→  year: number
+   121→  records: string
+   122→  dataTypes: string[]
+   123→}
+   124→
+   125→const BREACH_DATABASE: BreachRecord[] = [
+   126→  {
+   127→    name: 'LinkedIn',
+   128→    year: 2021,
+   129→    records: '700M accounts',
+   130→    possibleDataTypes: ['Emails', 'Names', 'Phone numbers', 'Job titles', 'Geographic locations'],
+   131→  },
+   132→  {
+   133→    name: 'Adobe',
+   134→    year: 2013,
+   135→    records: '153M accounts',
+   136→    possibleDataTypes: ['Emails', 'Passwords (encrypted)', 'Password hints', 'Names'],
+   137→  },
+   138→  {
+   139→    name: 'Yahoo',
+   140→    year: 2014,
+   141→    records: '500M accounts',
+   142→    possibleDataTypes: ['Emails', 'Passwords (hashed)', 'Security questions', 'Dates of birth'],
+   143→  },
+   144→  {
+   145→    name: 'Dropbox',
+   146→    year: 2016,
+   147→    records: '68M accounts',
+   148→    possibleDataTypes: ['Emails', 'Passwords (bcrypt)', 'Names'],
+   149→  },
+   150→  {
+   151→    name: 'MyFitnessPal',
+   152→    year: 2018,
+   153→    records: '144M accounts',
+   154→    possibleDataTypes: ['Emails', 'Usernames', 'Passwords (hashed)'],
+   155→  },
+   156→  {
+   157→    name: 'Marriott',
+   158→    year: 2018,
+   159→    records: '500M guests',
+   160→    possibleDataTypes: ['Names', 'Passport numbers', 'Phone numbers', 'Emails', 'Payment data'],
+   161→  },
+   162→  {
+   163→    name: 'Adobe (Creative Cloud)',
+   164→    year: 2019,
+   165→    records: '7.5M accounts',
+   166→    possibleDataTypes: ['Emails', 'Account info', 'Payment methods'],
+   167→  },
+   168→  {
+   169→    name: 'Canva',
+   170→    year: 2019,
+   171→    records: '139M accounts',
+   172→    possibleDataTypes: ['Emails', 'Names', 'Passwords (hashed)', 'City'],
+   173→  },
+   174→  {
+   175→    name: 'Twitter',
+   176→    year: 2022,
+   177→    records: '5.4M accounts',
+   178→    possibleDataTypes: ['Emails', 'Phone numbers', 'Usernames'],
+   179→  },
+   180→  {
+   181→    name: 'Trello',
+   182→    year: 2023,
+   183→    records: '15M accounts',
+   184→    possibleDataTypes: ['Emails', 'Names', 'Account IDs'],
+   185→  },
+   186→]
+   187→
+   188→const EMAIL_REGEX =
+   189→  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/
+   190→
+   191→// DJB2 string hash → deterministic 32-bit unsigned int
+   192→function djb2Hash(str: string): number {
+   193→  let hash = 5381
+   194→  for (let i = 0; i < str.length; i++) {
+   195→    hash = (((hash << 5) + hash) + str.charCodeAt(i)) >>> 0
+   196→  }
+   197→  return hash
+   198→}
+   199→
+   200→// Linear congruential generator seeded by a 32-bit unsigned int
+   201→function makeLcg(seed: number): () => number {
+   202→  let state = seed >>> 0
+   203→  if (state === 0) state = 0x1deadbeef
+   204→  return () => {
+   205→    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+   206→    return state
+   207→  }
+   208→}
+   209→
+   210→function getBreachesForEmail(email: string): BreachHit[] {
+   211→  const normalized = email.toLowerCase().trim()
+   212→  const seed = djb2Hash(normalized)
+   213→  const rand = makeLcg(seed)
+   214→
+   215→  const count = rand() % 8 // 0..7
+   216→  if (count === 0) return []
+   217→
+   218→  const hits: BreachHit[] = []
+   219→  const usedIndices = new Set<number>()
+   220→
+   221→  for (let i = 0; i < count; i++) {
+   222→    let idx = rand() % BREACH_DATABASE.length
+   223→    let safety = 0
+   224→    while (usedIndices.has(idx) && safety < BREACH_DATABASE.length) {
+   225→      idx = (idx + 1) % BREACH_DATABASE.length
+   226→      safety += 1
+   227→    }
+   228→    if (usedIndices.has(idx)) break
+   229→    usedIndices.add(idx)
+   230→
+   231→    const record = BREACH_DATABASE[idx]
+   232→    const dataTypes: string[] = []
+   233→    record.possibleDataTypes.forEach((dt) => {
+   234→      if ((rand() & 1) === 1) dataTypes.push(dt)
+   235→    })
+   236→    if (dataTypes.length === 0) {
+   237→      dataTypes.push(record.possibleDataTypes[0])
+   238→    }
+   239→
+   240→    hits.push({
+   241→      name: record.name,
+   242→      year: record.year,
+   243→      records: record.records,
+   244→      dataTypes,
+   245→    })
+   246→  }
+   247→
+   248→  return hits
+   249→}
+   250→
+   251→function getBreachSeverity(hits: BreachHit[]): Severity {
+   252→  const c = hits.length
+   253→  if (c === 0) return 'Safe'
+   254→  if (c <= 2) return 'Moderate'
+   255→  if (c <= 4) return 'High'
+   256→  return 'Critical'
+   257→}
+   258→
+   259→function severityBadgeClass(sev: Severity): string {
+   260→  switch (sev) {
+   261→    case 'Safe':
+   262→      return 'bg-cyber-green/15 text-cyber-green border-cyber-green/30'
+   263→    case 'Moderate':
+   264→      return 'bg-cyber-amber/15 text-cyber-amber border-cyber-amber/30'
+   265→    case 'High':
+   266→      return 'bg-orange-500/15 text-orange-400 border-orange-500/30'
+   267→    case 'Critical':
+   268→      return 'bg-destructive/15 text-destructive border-destructive/30'
+   269→  }
+   270→}
+   271→
+   272→function SeverityIcon({ severity }: { severity: Severity }) {
+   273→  if (severity === 'Safe') return <ShieldCheck className="h-5 w-5 text-cyber-green" />
+   274→  if (severity === 'Moderate') return <ShieldQuestion className="h-5 w-5 text-cyber-amber" />
+   275→  if (severity === 'High') return <ShieldAlert className="h-5 w-5 text-orange-400" />
+   276→  return <AlertOctagon className="h-5 w-5 text-destructive" />
+   277→}
+   278→
+   279→function BreachChecker() {
+   280→  const [email, setEmail] = useState('')
+   281→  const [error, setError] = useState<string | null>(null)
+   282→  const [hits, setHits] = useState<BreachHit[] | null>(null)
+   283→  const [scanning, setScanning] = useState(false)
+   284→
+   285→  const handleScan = useCallback(() => {
+   286→    const trimmed = email.trim()
+   287→    if (!trimmed) {
+   288→      setError('Please enter an email address.')
+   289→      return
+   290→    }
+   291→    if (!EMAIL_REGEX.test(trimmed)) {
+   292→      setError('That doesn’t look like a valid email address.')
+   293→      return
+   294→    }
+   295→    setError(null)
+   296→    setScanning(true)
+   297→    // Simulate a network request for nicer UX
+   298→    window.setTimeout(() => {
+   299→      const result = getBreachesForEmail(trimmed)
+   300→      setHits(result)
+   301→      setScanning(false)
+   302→    }, 700)
+   303→  }, [email])
+   304→
+   305→  const handleReset = useCallback(() => {
+   306→    setHits(null)
+   307→    setEmail('')
+   308→    setError(null)
+   309→  }, [])
+   310→
+   311→  const severity = hits !== null ? getBreachSeverity(hits) : null
+   312→
+   313→  return (
+   314→    <div className="space-y-5">
+   315→      <div className="space-y-2">
+   316→        <Label htmlFor="breach-email" className="text-cyan/90">
+   317→          Email address to check
+   318→        </Label>
+   319→        <div className="flex flex-col sm:flex-row gap-2">
+   320→          <div className="relative flex-1">
+   321→            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+   322→            <Input
+   323→              id="breach-email"
+   324→              type="email"
+   325→              inputMode="email"
+   326→              autoComplete="off"
+   327→              placeholder="you@example.com"
+   328→              value={email}
+   329→              onChange={(e) => {
+   330→                setEmail(e.target.value)
+   331→                if (error) setError(null)
+   332→              }}
+   333→              onKeyDown={(e) => {
+   334→                if (e.key === 'Enter') handleScan()
+   335→              }}
+   336→              className="pl-9"
+   337→              aria-invalid={!!error}
+   338→              aria-describedby={error ? 'breach-email-error' : undefined}
+   339→              disabled={scanning || hits !== null}
+   340→            />
+   341→          </div>
+   342→          {hits === null ? (
+   343→            <Button
+   344→              onClick={handleScan}
+   345→              disabled={scanning}
+   346→              className="gap-2 bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold hover:shadow-lg hover:shadow-cyan/20"
+   347→            >
+   348→              {scanning ? (
+   349→                <>
+   350→                  <RefreshCw className="h-4 w-4 animate-spin" />
+   351→                  Scanning…
+   352→                </>
+   353→              ) : (
+   354→                <>
+   355→                  <Search className="h-4 w-4" />
+   356→                  Scan
+   357→                </>
+   358→              )}
+   359→            </Button>
+   360→          ) : (
+   361→            <Button onClick={handleReset} variant="outline" className="gap-2">
+   362→              <RefreshCw className="h-4 w-4" />
+   363→              Check Another
+   364→            </Button>
+   365→          )}
+   366→        </div>
+   367→        {error && (
+   368→          <p id="breach-email-error" className="text-sm text-destructive flex items-center gap-1.5">
+   369→            <AlertTriangle className="h-4 w-4" />
+   370→            {error}
+   371→          </p>
+   372→        )}
+   373→        <p className="text-xs text-muted-foreground flex items-start gap-1.5">
+   374→          <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+   375→          <span>
+   376→            Simulated database of 10 historical breaches. Results are deterministic and for
+   377→            awareness purposes only — no data leaves your browser.
+   378→          </span>
+   379→        </p>
+   380→      </div>
+   381→
+   382→      {hits !== null && severity && (
+   383→        <motion.div
+   384→          initial={{ opacity: 0, y: 12 }}
+   385→          animate={{ opacity: 1, y: 0 }}
+   386→          transition={{ duration: 0.4 }}
+   387→          className="space-y-4"
+   388→        >
+   389→          {/* Severity banner */}
+   390→          <div
+   391→            className={cn(
+   392→              'rounded-xl border p-4 flex items-start gap-3',
+   393→              severity === 'Safe'
+   394→                ? 'bg-cyber-green/5 border-cyber-green/20'
+   395→                : 'bg-destructive/5 border-destructive/20'
+   396→            )}
+   397→          >
+   398→            <SeverityIcon severity={severity} />
+   399→            <div className="flex-1 min-w-0">
+   400→              <div className="flex items-center gap-2 flex-wrap">
+   401→                <h4 className="font-semibold text-foreground">
+   402→                  {hits.length === 0
+   403→                    ? 'No breaches found'
+   404→                    : `${hits.length} breach${hits.length === 1 ? '' : 'es'} found`}
+   405→                </h4>
+   406→                <Badge variant="outline" className={severityBadgeClass(severity)}>
+   407→                  {severity}
+   408→                </Badge>
+   409→              </div>
+   410→              <p className="text-sm text-muted-foreground mt-1">
+   411→                {hits.length === 0
+   412→                  ? 'Great news — this email doesn’t appear in our simulated breach database. Stay vigilant!'
+   413→                  : 'Your credentials may have been exposed. Change passwords on affected services and enable 2FA.'}
+   414→              </p>
+   415→            </div>
+   416→          </div>
+   417→
+   418→          {/* Breach list */}
+   419→          {hits.length > 0 && (
+   420→            <div className="max-h-96 overflow-y-auto pr-1 space-y-3">
+   421→              {hits.map((hit, idx) => (
+   422→                <motion.div
+   423→                  key={`${hit.name}-${hit.year}`}
+   424→                  initial={{ opacity: 0, x: -12 }}
+   425→                  animate={{ opacity: 1, x: 0 }}
+   426→                  transition={{ delay: 0.1 + idx * 0.07, duration: 0.3 }}
+   427→                  className="rounded-lg border border-cyan/10 bg-slate-950/40 p-4"
+   428→                >
+   429→                  <div className="flex items-start justify-between gap-3 flex-wrap">
+   430→                    <div>
+   431→                      <div className="flex items-center gap-2 flex-wrap">
+   432→                        <Database className="h-4 w-4 text-cyan" />
+   433→                        <h5 className="font-semibold text-foreground">
+   434→                          {hit.name} <span className="text-muted-foreground font-normal">· {hit.year}</span>
+   435→                        </h5>
+   436→                      </div>
+   437→                      <p className="text-xs text-muted-foreground mt-0.5">{hit.records} affected</p>
+   438→                    </div>
+   439→                    <Badge variant="secondary" className="text-xs">
+   440→                      {hit.dataTypes.length} data type{hit.dataTypes.length === 1 ? '' : 's'}
+   441→                    </Badge>
+   442→                  </div>
+   443→                  <div className="mt-3 flex flex-wrap gap-1.5">
+   444→                    {hit.dataTypes.map((dt) => (
+   445→                      <span
+   446→                        key={dt}
+   447→                        className="rounded-md bg-cyber-purple/10 border border-cyber-purple/20 px-2 py-0.5 text-xs text-cyber-purple"
+   448→                      >
+   449→                        {dt}
+   450→                      </span>
+   451→                    ))}
+   452→                  </div>
+   453→                </motion.div>
+   454→              ))}
+   455→            </div>
+   456→          )}
+   457→        </motion.div>
+   458→      )}
+   459→    </div>
+   460→  )
+   461→}
+   462→
+   463→// ============================================================================
+   464→// ─── 2. HASH GENERATOR ─────────────────────────────────────────────────────
+   465→// ============================================================================
+   466→
+   467→type HashAlgo = 'md5' | 'sha1' | 'sha256' | 'sha512'
+   468→
+   469→const ALL_ALGOS: HashAlgo[] = ['md5', 'sha1', 'sha256', 'sha512']
+   470→
+   471→const ALGO_LABELS: Record<HashAlgo, string> = {
+   472→  md5: 'MD5',
+   473→  sha1: 'SHA-1',
+   474→  sha256: 'SHA-256',
+   475→  sha512: 'SHA-512',
+   476→}
+   477→
+   478→// ── Compact dependency-free MD5 (RFC 1321) ──────────────────────────────────
+   479→function md5(input: string): string {
+   480→  const bytes = new TextEncoder().encode(input)
+   481→  const originalLength = bytes.length
+   482→  const bitLen = originalLength * 8
+   483→
+   484→  const paddedLen = (((originalLength + 8) >> 6) + 1) << 6
+   485→  const padded = new Uint8Array(paddedLen)
+   486→  padded.set(bytes)
+   487→  padded[originalLength] = 0x80
+   488→  const dv = new DataView(padded.buffer)
+   489→  dv.setUint32(paddedLen - 8, bitLen >>> 0, true)
+   490→  dv.setUint32(paddedLen - 4, Math.floor(bitLen / 0x100000000), true)
+   491→
+   492→  const s = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21]
+   493→  const K = [
+   494→    0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+   495→    0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+   496→    0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+   497→    0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+   498→    0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+   499→    0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+   500→    0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+   501→    0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391,
+   502→  ]
+   503→
+   504→  let a0 = 0x67452301
+   505→  let b0 = 0xefcdab89
+   506→  let c0 = 0x98badcfe
+   507→  let d0 = 0x10325476
+   508→
+   509→  const rotl = (x: number, c: number): number => ((x << c) | (x >>> (32 - c))) >>> 0
+   510→
+   511→  for (let i = 0; i < paddedLen; i += 64) {
+   512→    const M: number[] = new Array(16)
+   513→    for (let j = 0; j < 16; j++) {
+   514→      M[j] = dv.getUint32(i + j * 4, true)
+   515→    }
+   516→
+   517→    let A = a0
+   518→    let B = b0
+   519→    let C = c0
+   520→    let D = d0
+   521→
+   522→    for (let j = 0; j < 64; j++) {
+   523→      let F: number
+   524→      let g: number
+   525→      if (j < 16) {
+   526→        F = (B & C) | (~B & D)
+   527→        g = j
+   528→      } else if (j < 32) {
+   529→        F = (D & B) | (~D & C)
+   530→        g = (5 * j + 1) % 16
+   531→      } else if (j < 48) {
+   532→        F = B ^ C ^ D
+   533→        g = (3 * j + 5) % 16
+   534→      } else {
+   535→        F = C ^ (B | ~D)
+   536→        g = (7 * j) % 16
+   537→      }
+   538→      F = (F + A + K[j] + M[g]) >>> 0
+   539→      A = D
+   540→      D = C
+   541→      C = B
+   542→      B = (B + rotl(F, s[Math.floor(j / 16)])) >>> 0
+   543→    }
+   544→
+   545→    a0 = (a0 + A) >>> 0
+   546→    b0 = (b0 + B) >>> 0
+   547→    c0 = (c0 + C) >>> 0
+   548→    d0 = (d0 + D) >>> 0
+   549→  }
+   550→
+   551→  const toHex = (n: number): string => {
+   552→    let h = ''
+   553→    for (let i = 0; i < 4; i++) {
+   554→      const b = (n >>> (i * 8)) & 0xff
+   555→      h += b.toString(16).padStart(2, '0')
+   556→    }
+   557→    return h
+   558→  }
+   559→
+   560→  return toHex(a0) + toHex(b0) + toHex(c0) + toHex(d0)
+   561→}
+   562→
+   563→async function computeHash(algo: HashAlgo, input: string): Promise<string> {
+   564→  if (algo === 'md5') return md5(input)
+   565→  const subtleAlgo: Record<Exclude<HashAlgo, 'md5'>, string> = {
+   566→    sha1: 'SHA-1',
+   567→    sha256: 'SHA-256',
+   568→    sha512: 'SHA-512',
+   569→  }
+   570→  const data = new TextEncoder().encode(input)
+   571→  const digest = await crypto.subtle.digest(subtleAlgo[algo], data)
+   572→  return Array.from(new Uint8Array(digest))
+   573→    .map((b) => b.toString(16).padStart(2, '0'))
+   574→    .join('')
+   575→}
+   576→
+   577→interface HashResult {
+   578→  algo: HashAlgo
+   579→  value: string
+   580→  length: number
+   581→}
+   582→
+   583→function HashGenerator() {
+   584→  const [text, setText] = useState('')
+   585→  const [selected, setSelected] = useState<HashAlgo[]>(['sha256'])
+   586→  const [results, setResults] = useState<HashResult[]>([])
+   587→  const [computing, setComputing] = useState(false)
+   588→
+   589→  const handleAlgoToggle = (value: string[]) => {
+   590→    setSelected(value as HashAlgo[])
+   591→    setResults([])
+   592→  }
+   593→
+   594→  const handleGenerate = useCallback(async () => {
+   595→    if (!text || selected.length === 0) return
+   596→    setComputing(true)
+   597→    try {
+   598→      const computed = await Promise.all(
+   599→        selected.map(async (algo) => {
+   600→          const value = await computeHash(algo, text)
+   601→          return { algo, value, length: value.length }
+   602→        })
+   603→      )
+   604→      // Maintain canonical order
+   605→      const ordered = ALL_ALGOS.filter((a) => computed.some((c) => c.algo === a)).map(
+   606→        (a) => computed.find((c) => c.algo === a)!
+   607→      )
+   608→      setResults(ordered)
+   609→    } finally {
+   610→      setComputing(false)
+   611→    }
+   612→  }, [text, selected])
+   613→
+   614→  return (
+   615→    <div className="space-y-5">
+   616→      <div className="space-y-2">
+   617→        <Label htmlFor="hash-input" className="text-cyan/90">
+   618→          Text to hash
+   619→        </Label>
+   620→        <Input
+   621→          id="hash-input"
+   622→          type="text"
+   623→          autoComplete="off"
+   624→          placeholder="Enter any text…"
+   625→          value={text}
+   626→          onChange={(e) => {
+   627→            setText(e.target.value)
+   628→            setResults([])
+   629→          }}
+   630→        />
+   631→      </div>
+   632→
+   633→      <div className="space-y-2">
+   634→        <Label className="text-cyan/90">Algorithms</Label>
+   635→        <ToggleGroup
+   636→          type="multiple"
+   637→          value={selected}
+   638→          onValueChange={handleAlgoToggle}
+   639→          variant="outline"
+   640→          className="flex w-full flex-wrap gap-2 justify-start"
+   641→        >
+   642→          {ALL_ALGOS.map((algo) => (
+   643→            <ToggleGroupItem
+   644→              key={algo}
+   645→              value={algo}
+   646→              aria-label={`Toggle ${ALGO_LABELS[algo]}`}
+   647→              className="data-[state=on]:bg-cyan/15 data-[state=on]:text-cyan data-[state=on]:border-cyan/40"
+   648→            >
+   649→              {ALGO_LABELS[algo]}
+   650→            </ToggleGroupItem>
+   651→          ))}
+   652→        </ToggleGroup>
+   653→        {selected.length === 0 && (
+   654→          <p className="text-xs text-muted-foreground">Select at least one algorithm.</p>
+   655→        )}
+   656→      </div>
+   657→
+   658→      <Button
+   659→        onClick={handleGenerate}
+   660→        disabled={!text || selected.length === 0 || computing}
+   661→        className="gap-2 bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold hover:shadow-lg hover:shadow-cyan/20"
+   662→      >
+   663→        {computing ? (
+   664→          <>
+   665→            <RefreshCw className="h-4 w-4 animate-spin" />
+   666→            Computing…
+   667→          </>
+   668→        ) : (
+   669→          <>
+   670→            <Zap className="h-4 w-4" />
+   671→            Generate Hash{selected.length > 1 ? 'es' : ''}
+   672→          </>
+   673→        )}
+   674→      </Button>
+   675→
+   676→      {results.length > 0 && (
+   677→        <motion.div
+   678→          initial={{ opacity: 0, y: 12 }}
+   679→          animate={{ opacity: 1, y: 0 }}
+   680→          transition={{ duration: 0.35 }}
+   681→          className="space-y-3 max-h-[28rem] overflow-y-auto pr-1"
+   682→        >
+   683→          {results.map((r, idx) => (
+   684→            <motion.div
+   685→              key={r.algo}
+   686→              initial={{ opacity: 0, x: -10 }}
+   687→              animate={{ opacity: 1, x: 0 }}
+   688→              transition={{ delay: idx * 0.08, duration: 0.3 }}
+   689→              className="rounded-lg border border-cyan/10 bg-slate-950/60 p-3"
+   690→            >
+   691→              <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+   692→                <div className="flex items-center gap-2">
+   693→                  <HashIcon className="h-4 w-4 text-cyan" />
+   694→                  <span className="font-semibold text-foreground">{ALGO_LABELS[r.algo]}</span>
+   695→                  <Badge variant="secondary" className="text-xs font-mono">
+   696→                    {r.length} chars
+   697→                  </Badge>
+   698→                </div>
+   699→                <CopyButton value={r.value} />
+   700→              </div>
+   701→              <pre className="font-mono text-xs text-cyan/90 bg-slate-950/80 rounded-md p-3 break-all whitespace-pre-wrap leading-relaxed">
+   702→                {r.value}
+   703→              </pre>
+   704→            </motion.div>
+   705→          ))}
+   706→        </motion.div>
+   707→      )}
+   708→    </div>
+   709→  )
+   710→}
+   711→
+   712→// ============================================================================
+   713→// ─── 3. URL SCANNER ────────────────────────────────────────────────────────
+   714→// ============================================================================
+   715→
+   716→type UrlVerdict = 'Safe' | 'Suspicious' | 'Dangerous'
+   717→
+   718→interface UrlIndicator {
+   719→  label: string
+   720→  severity: 'low' | 'medium' | 'high'
+   721→  weight: number
+   722→}
+   723→
+   724→const SUSPICIOUS_TLDS = ['.tk', '.ml', '.ga', '.cf', '.gq', '.top', '.xyz', '.click', '.country']
+   725→const URL_SHORTENERS = ['bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'ow.ly', 'is.gd', 'buff.ly']
+   726→const SUSPICIOUS_KEYWORDS = ['login', 'verify', 'account', 'secure', 'update', 'signin', 'wallet']
+   727→
+   728→function tryParseUrl(raw: string): URL | null {
+   729→  try {
+   730→    let candidate = raw.trim()
+   731→    if (!candidate) return null
+   732→    if (!/^https?:\/\//i.test(candidate)) {
+   733→      candidate = 'http://' + candidate
+   734→    }
+   735→    return new URL(candidate)
+   736→  } catch {
+   737→    return null
+   738→  }
+   739→}
+   740→
+   741→const IPV4_REGEX = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/
+   742→
+   743→function scanUrl(raw: string): { indicators: UrlIndicator[]; score: number; verdict: UrlVerdict } {
+   744→  const indicators: UrlIndicator[] = []
+   745→  const url = tryParseUrl(raw)
+   746→
+   747→  if (!url) {
+   748→    indicators.push({
+   749→      label: 'Invalid URL format — could not parse',
+   750→      severity: 'high',
+   751→      weight: 35,
+   752→    })
+   753→    return { indicators, score: 100, verdict: 'Dangerous' }
+   754→  }
+   755→
+   756→  const hostname = url.hostname.toLowerCase()
+   757→  const fullHref = url.href.toLowerCase()
+   758→  const protocol = url.protocol.toLowerCase()
+   759→
+   760→  // 1. IP in hostname
+   761→  if (IPV4_REGEX.test(hostname)) {
+   762→    indicators.push({
+   763→      label: 'Hostname is a raw IP address — common in phishing',
+   764→      severity: 'high',
+   765→      weight: 25,
+   766→    })
+   767→  }
+   768→
+   769→  // 2. Suspicious TLD
+   770→  const matchedTld = SUSPICIOUS_TLDS.find((tld) => hostname.endsWith(tld))
+   771→  if (matchedTld) {
+   772→    indicators.push({
+   773→      label: `Suspicious TLD detected: ${matchedTld}`,
+   774→      severity: 'high',
+   775→      weight: 20,
+   776→    })
+   777→  }
+   778→
+   779→  // 3. Excessive subdomains (> 3 dots)
+   780→  const dotCount = (hostname.match(/\./g) || []).length
+   781→  if (dotCount > 3) {
+   782→    indicators.push({
+   783→      label: `Excessive subdomains (${dotCount} dots in hostname)`,
+   784→      severity: 'medium',
+   785→      weight: 15,
+   786→    })
+   787→  }
+   788→
+   789→  // 4. @ symbol in URL (before the host)
+   790→  if (url.username || url.password) {
+   791→    indicators.push({
+   792→      label: 'URL contains credentials (@) — classic obfuscation trick',
+   793→      severity: 'high',
+   794→      weight: 22,
+   795→    })
+   796→  } else if (raw.includes('@') && !raw.startsWith('mailto:')) {
+   797→    indicators.push({
+   798→      label: '“@” symbol present in URL — possible redirect obfuscation',
+   799→      severity: 'medium',
+   800→      weight: 12,
+   801→    })
+   802→  }
+   803→
+   804→  // 5. URL shorteners
+   805→  const matchedShortener = URL_SHORTENERS.find((s) => hostname === s || hostname.endsWith('.' + s))
+   806→  if (matchedShortener) {
+   807→    indicators.push({
+   808→      label: `URL shortener detected (${matchedShortener}) — destination hidden`,
+   809→      severity: 'medium',
+   810→      weight: 12,
+   811→    })
+   812→  }
+   813→
+   814→  // 6. HTTP vs HTTPS
+   815→  if (protocol === 'http:') {
+   816→    indicators.push({
+   817→      label: 'Insecure HTTP connection (no TLS encryption)',
+   818→      severity: 'medium',
+   819→      weight: 10,
+   820→    })
+   821→  }
+   822→
+   823→  // 7. Suspicious keywords
+   824→  const matchedKeywords = SUSPICIOUS_KEYWORDS.filter((kw) => fullHref.includes(kw))
+   825→  if (matchedKeywords.length > 0) {
+   826→    indicators.push({
+   827→      label: `Suspicious keyword(s): ${matchedKeywords.join(', ')}`,
+   828→      severity: matchedKeywords.length >= 2 ? 'high' : 'medium',
+   829→      weight: matchedKeywords.length >= 2 ? 18 : 10,
+   830→    })
+   831→  }
+   832→
+   833→  // Positive indicator: HTTPS with no red flags
+   834→  if (protocol === 'https:' && indicators.length === 0) {
+   835→    indicators.push({
+   836→      label: 'HTTPS connection — encrypted transport',
+   837→      severity: 'low',
+   838→      weight: 0,
+   839→    })
+   840→  }
+   841→  if (indicators.length === 0) {
+   842→    indicators.push({
+   843→      label: 'No heuristic red flags detected',
+   844→      severity: 'low',
+   845→      weight: 0,
+   846→    })
+   847→  }
+   848→
+   849→  const rawScore = indicators.reduce((acc, i) => acc + i.weight, 0)
+   850→  const score = Math.max(0, Math.min(100, rawScore))
+   851→  let verdict: UrlVerdict = 'Safe'
+   852→  if (score > 65) verdict = 'Dangerous'
+   853→  else if (score > 30) verdict = 'Suspicious'
+   854→
+   855→  return { indicators, score, verdict }
+   856→}
+   857→
+   858→function verdictColor(v: UrlVerdict): string {
+   859→  if (v === 'Safe') return '#22C55E'
+   860→  if (v === 'Suspicious') return '#F59E0B'
+   861→  return '#EF4444'
+   862→}
+   863→
+   864→function verdictGlow(v: UrlVerdict): string {
+   865→  if (v === 'Safe') return 'glow-green'
+   866→  if (v === 'Suspicious') return ''
+   867→  return 'glow-red'
+   868→}
+   869→
+   870→function VerdictIcon({ verdict }: { verdict: UrlVerdict }) {
+   871→  if (verdict === 'Safe') return <ShieldCheck className="h-6 w-6 text-cyber-green" />
+   872→  if (verdict === 'Suspicious') return <ShieldQuestion className="h-6 w-6 text-cyber-amber" />
+   873→  return <ShieldAlert className="h-6 w-6 text-destructive" />
+   874→}
+   875→
+   876→function IndicatorRow({ indicator }: { indicator: UrlIndicator }) {
+   877→  const isPositive = indicator.severity === 'low'
+   878→  const Icon = isPositive ? CheckCircle2 : indicator.severity === 'high' ? XCircle : AlertTriangle
+   879→  const colorClass = isPositive
+   880→    ? 'text-cyber-green'
+   881→    : indicator.severity === 'high'
+   882→      ? 'text-destructive'
+   883→      : 'text-cyber-amber'
+   884→
+   885→  return (
+   886→    <li className="flex items-start gap-2.5 py-1.5">
+   887→      <Icon className={cn('h-4 w-4 mt-0.5 shrink-0', colorClass)} />
+   888→      <span className="text-sm text-foreground/90">{indicator.label}</span>
+   889→    </li>
+   890→  )
+   891→}
+   892→
+   893→function UrlScanner() {
+   894→  const [url, setUrl] = useState('')
+   895→  const [result, setResult] = useState<{ indicators: UrlIndicator[]; score: number; verdict: UrlVerdict } | null>(null)
+   896→  const [scanning, setScanning] = useState(false)
+   897→
+   898→  const handleScan = useCallback(() => {
+   899→    if (!url.trim()) return
+   900→    setScanning(true)
+   901→    window.setTimeout(() => {
+   902→      const r = scanUrl(url)
+   903→      setResult(r)
+   904→      setScanning(false)
+   905→    }, 600)
+   906→  }, [url])
+   907→
+   908→  const handleReset = useCallback(() => {
+   909→    setResult(null)
+   910→    setUrl('')
+   911→  }, [])
+   912→
+   913→  const scoreColor = result ? verdictColor(result.verdict) : '#00E5FF'
+   914→  // Conic gradient for the risk gauge
+   915→  const gaugeStyle = useMemo(
+   916→    () => ({
+   917→      background: `conic-gradient(${scoreColor} ${result ? result.score : 0}%, rgba(255,255,255,0.06) ${result ? result.score : 0}%)`,
+   918→    }),
+   919→    [result, scoreColor]
+   920→  )
+   921→
+   922→  return (
+   923→    <div className="space-y-5">
+   924→      <div className="space-y-2">
+   925→        <Label htmlFor="url-input" className="text-cyan/90">
+   926→          URL to scan
+   927→        </Label>
+   928→        <div className="flex flex-col sm:flex-row gap-2">
+   929→          <div className="relative flex-1">
+   930→            <Globe className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+   931→            <Input
+   932→              id="url-input"
+   933→              type="text"
+   934→              autoComplete="off"
+   935→              placeholder="https://example.com/login"
+   936→              value={url}
+   937→              onChange={(e) => {
+   938→                setUrl(e.target.value)
+   939→                if (result) setResult(null)
+   940→              }}
+   941→              onKeyDown={(e) => {
+   942→                if (e.key === 'Enter') handleScan()
+   943→              }}
+   944→              className="pl-9"
+   945→              disabled={scanning || result !== null}
+   946→            />
+   947→          </div>
+   948→          {result === null ? (
+   949→            <Button
+   950→              onClick={handleScan}
+   951→              disabled={scanning || !url.trim()}
+   952→              className="gap-2 bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold hover:shadow-lg hover:shadow-cyan/20"
+   953→            >
+   954→              {scanning ? (
+   955→                <>
+   956→                  <RefreshCw className="h-4 w-4 animate-spin" />
+   957→                  Scanning…
+   958→                </>
+   959→              ) : (
+   960→                <>
+   961→                  <Search className="h-4 w-4" />
+   962→                  Scan
+   963→                </>
+   964→              )}
+   965→            </Button>
+   966→          ) : (
+   967→            <Button onClick={handleReset} variant="outline" className="gap-2">
+   968→              <RefreshCw className="h-4 w-4" />
+   969→              Scan Another
+   970→            </Button>
+   971→          )}
+   972→        </div>
+   973→        <p className="text-xs text-muted-foreground flex items-start gap-1.5">
+   974→          <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+   975→          <span>
+   976→            Heuristic checks include: IP hostnames, suspicious TLDs, excessive subdomains,{' '}
+   977→            <code className="text-cyan/80">@</code> obfuscation, URL shorteners, HTTPS, and
+   978→            suspicious keywords. Client-side only.
+   979→          </span>
+   980→        </p>
+   981→      </div>
+   982→
+   983→      {result && (
+   984→        <motion.div
+   985→          initial={{ opacity: 0, y: 12 }}
+   986→          animate={{ opacity: 1, y: 0 }}
+   987→          transition={{ duration: 0.4 }}
+   988→          className="grid gap-4 md:grid-cols-[auto_1fr] md:items-start"
+   989→        >
+   990→          {/* Risk gauge */}
+   991→          <div className="flex flex-col items-center gap-3 p-4 rounded-xl border border-cyan/10 bg-slate-950/40">
+   992→            <div
+   993→              className={cn(
+   994→                'relative h-28 w-28 rounded-full flex items-center justify-center',
+   995→                verdictGlow(result.verdict)
+   996→              )}
+   997→              style={gaugeStyle}
+   998→              role="img"
+   999→              aria-label={`Risk score: ${result.score} out of 100, verdict: ${result.verdict}`}
+  1000→            >
+  1001→              <div className="absolute inset-2 rounded-full bg-slate-950 flex flex-col items-center justify-center">
+  1002→                <span
+  1003→                  className="text-3xl font-bold font-mono"
+  1004→                  style={{ color: scoreColor }}
+  1005→                >
+  1006→                  {result.score}
+  1007→                </span>
+  1008→                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+  1009→                  / 100
+  1010→                </span>
+  1011→              </div>
+  1012→            </div>
+  1013→            <div className="flex items-center gap-2">
+  1014→              <VerdictIcon verdict={result.verdict} />
+  1015→              <span className="font-bold text-lg" style={{ color: scoreColor }}>
+  1016→                {result.verdict}
+  1017→              </span>
+  1018→            </div>
+  1019→          </div>
+  1020→
+  1021→          {/* Indicators list */}
+  1022→          <div className="rounded-xl border border-cyan/10 bg-slate-950/40 p-4">
+  1023→            <h4 className="text-sm font-semibold text-cyan/90 mb-2 flex items-center gap-2">
+  1024→              <AlertTriangle className="h-4 w-4" />
+  1025→              {result.indicators.length} indicator{result.indicators.length === 1 ? '' : 's'}
+  1026→            </h4>
+  1027→            <ul className="max-h-64 overflow-y-auto pr-1 divide-y divide-cyan/5">
+  1028→              {result.indicators.map((ind, idx) => (
+  1029→                <IndicatorRow key={idx} indicator={ind} />
+  1030→              ))}
+  1031→            </ul>
+  1032→          </div>
+  1033→        </motion.div>
+  1034→      )}
+  1035→    </div>
+  1036→  )
+  1037→}
+  1038→
+  1039→// ============================================================================
+  1040→// ─── 4. TOKEN GENERATOR ────────────────────────────────────────────────────
+  1041→// ============================================================================
+  1042→
+  1043→type TokenType = 'hex' | 'base64' | 'alphanumeric' | 'uuid'
+  1044→
+  1045→const TOKEN_TYPES: { id: TokenType; label: string; description: string }[] = [
+  1046→  { id: 'hex', label: 'Hex', description: '0-9, a-f' },
+  1047→  { id: 'base64', label: 'Base64', description: 'URL-safe' },
+  1048→  { id: 'alphanumeric', label: 'Alphanumeric', description: 'A-Z a-z 0-9' },
+  1049→  { id: 'uuid', label: 'UUID v4', description: 'RFC 4122' },
+  1050→]
+  1051→
+  1052→const ALPHANUMERIC_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+  1053→
+  1054→function randomBytes(n: number): Uint8Array {
+  1055→  const arr = new Uint8Array(n)
+  1056→  crypto.getRandomValues(arr)
+  1057→  return arr
+  1058→}
+  1059→
+  1060→function generateHexToken(length: number): string {
+  1061→  const bytes = randomBytes(Math.ceil(length / 2))
+  1062→  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('').slice(0, length)
+  1063→}
+  1064→
+  1065→function generateBase64Token(length: number): string {
+  1066→  const byteLength = Math.max(1, Math.ceil((length * 3) / 4))
+  1067→  const bytes = randomBytes(byteLength)
+  1068→  let bin = ''
+  1069→  bytes.forEach((b) => {
+  1070→    bin += String.fromCharCode(b)
+  1071→  })
+  1072→  // URL-safe base64, no padding
+  1073→  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, length)
+  1074→}
+  1075→
+  1076→function generateAlphanumericToken(length: number): string {
+  1077→  const chars = ALPHANUMERIC_CHARS
+  1078→  const maxByte = 256 - (256 % chars.length) // rejection threshold to avoid modulo bias
+  1079→  let result = ''
+  1080→  while (result.length < length) {
+  1081→    const buf = randomBytes(length - result.length + 4)
+  1082→    for (let i = 0; i < buf.length && result.length < length; i++) {
+  1083→      const b = buf[i]
+  1084→      if (b < maxByte) {
+  1085→        result += chars[b % chars.length]
+  1086→      }
+  1087→    }
+  1088→  }
+  1089→  return result
+  1090→}
+  1091→
+  1092→function generateUuidV4(): string {
+  1093→  const bytes = randomBytes(16)
+  1094→  // version 4
+  1095→  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  1096→  // variant 10xx
+  1097→  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  1098→  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  1099→  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`
+  1100→}
+  1101→
+  1102→function calcEntropyBits(type: TokenType, length: number): number {
+  1103→  switch (type) {
+  1104→    case 'hex':
+  1105→      return length * 4
+  1106→    case 'base64':
+  1107→      return length * 6
+  1108→    case 'alphanumeric':
+  1109→      return Math.round(length * Math.log2(ALPHANUMERIC_CHARS.length))
+  1110→    case 'uuid':
+  1111→      return 122
+  1112→  }
+  1113→}
+  1114→
+  1115→function generateToken(type: TokenType, length: number): string {
+  1116→  switch (type) {
+  1117→    case 'hex':
+  1118→      return generateHexToken(length)
+  1119→    case 'base64':
+  1120→      return generateBase64Token(length)
+  1121→    case 'alphanumeric':
+  1122→      return generateAlphanumericToken(length)
+  1123→    case 'uuid':
+  1124→      return generateUuidV4()
+  1125→  }
+  1126→}
+  1127→
+  1128→function entropyRating(bits: number): { label: string; color: string } {
+  1129→  if (bits >= 128) return { label: 'Excellent', color: 'text-cyber-green' }
+  1130→  if (bits >= 80) return { label: 'Strong', color: 'text-cyan' }
+  1131→  if (bits >= 50) return { label: 'Moderate', color: 'text-cyber-amber' }
+  1132→  return { label: 'Weak', color: 'text-destructive' }
+  1133→}
+  1134→
+  1135→function TokenGenerator() {
+  1136→  const [length, setLength] = useState(32)
+  1137→  const [tokenType, setTokenType] = useState<TokenType>('hex')
+  1138→  // Lazy initial token — generated once on mount, no effect needed
+  1139→  const [token, setToken] = useState<string>(() => generateToken('hex', 32))
+  1140→  const [revealed, setRevealed] = useState(true)
+  1141→
+  1142→  const isUuid = tokenType === 'uuid'
+  1143→  const effectiveLength = isUuid ? 36 : length
+  1144→  const entropyBits = calcEntropyBits(tokenType, effectiveLength)
+  1145→  const rating = entropyRating(entropyBits)
+  1146→
+  1147→  const regenerate = useCallback((type: TokenType, len: number) => {
+  1148→    setToken(generateToken(type, len))
+  1149→  }, [])
+  1150→
+  1151→  const handleTypeChange = useCallback(
+  1152→    (v: string) => {
+  1153→      if (!v) return
+  1154→      const newType = v as TokenType
+  1155→      setTokenType(newType)
+  1156→      const newLen = newType === 'uuid' ? 36 : length
+  1157→      regenerate(newType, newLen)
+  1158→    },
+  1159→    [length, regenerate]
+  1160→  )
+  1161→
+  1162→  const handleLengthChange = useCallback(
+  1163→    (v: number[]) => {
+  1164→      const newLen = v[0] ?? 32
+  1165→      setLength(newLen)
+  1166→      if (tokenType !== 'uuid') {
+  1167→        regenerate(tokenType, newLen)
+  1168→      }
+  1169→    },
+  1170→    [tokenType, regenerate]
+  1171→  )
+  1172→
+  1173→  const handleRegenerateClick = useCallback(() => {
+  1174→    regenerate(tokenType, effectiveLength)
+  1175→  }, [tokenType, effectiveLength, regenerate])
+  1176→
+  1177→  return (
+  1178→    <div className="space-y-5">
+  1179→      {/* Token type selector */}
+  1180→      <div className="space-y-2">
+  1181→        <Label className="text-cyan/90">Token type</Label>
+  1182→        <ToggleGroup
+  1183→          type="single"
+  1184→          value={tokenType}
+  1185→          onValueChange={handleTypeChange}
+  1186→          variant="outline"
+  1187→          className="flex w-full flex-wrap gap-2 justify-start"
+  1188→        >
+  1189→          {TOKEN_TYPES.map((t) => (
+  1190→            <ToggleGroupItem
+  1191→              key={t.id}
+  1192→              value={t.id}
+  1193→              aria-label={`Select ${t.label}`}
+  1194→              className="data-[state=on]:bg-cyan/15 data-[state=on]:text-cyan data-[state=on]:border-cyan/40"
+  1195→            >
+  1196→              <div className="flex flex-col items-start leading-tight py-0.5">
+  1197→                <span className="text-sm font-medium">{t.label}</span>
+  1198→                <span className="text-[10px] text-muted-foreground">{t.description}</span>
+  1199→              </div>
+  1200→            </ToggleGroupItem>
+  1201→          ))}
+  1202→        </ToggleGroup>
+  1203→      </div>
+  1204→
+  1205→      {/* Length slider (hidden for UUID) */}
+  1206→      {!isUuid && (
+  1207→        <div className="space-y-3">
+  1208→          <div className="flex items-center justify-between">
+  1209→            <Label htmlFor="token-length" className="text-cyan/90">
+  1210→              Token length
+  1211→            </Label>
+  1212→            <Badge variant="secondary" className="font-mono">
+  1213→              {length} characters
+  1214→            </Badge>
+  1215→          </div>
+  1216→          <Slider
+  1217→            id="token-length"
+  1218→            min={8}
+  1219→            max={64}
+  1220→            step={1}
+  1221→            value={[length]}
+  1222→            onValueChange={handleLengthChange}
+  1223→          />
+  1224→          <div className="flex justify-between text-xs text-muted-foreground">
+  1225→            <span>8</span>
+  1226→            <span>16</span>
+  1227→            <span>32</span>
+  1228→            <span>48</span>
+  1229→            <span>64</span>
+  1230→          </div>
+  1231→        </div>
+  1232→      )}
+  1233→
+  1234→      {/* Entropy display */}
+  1235→      <div className="grid grid-cols-2 gap-3">
+  1236→        <div className="rounded-lg border border-cyan/10 bg-slate-950/40 p-3">
+  1237→          <div className="text-xs text-muted-foreground uppercase tracking-wider">Entropy</div>
+  1238→          <div className="mt-1 flex items-baseline gap-2">
+  1239→            <span className="font-mono text-xl font-bold text-cyan">{entropyBits}</span>
+  1240→            <span className="text-xs text-muted-foreground">bits</span>
+  1241→          </div>
+  1242→        </div>
+  1243→        <div className="rounded-lg border border-cyan/10 bg-slate-950/40 p-3">
+  1244→          <div className="text-xs text-muted-foreground uppercase tracking-wider">Strength</div>
+  1245→          <div className="mt-1 flex items-center gap-2">
+  1246→            <Sparkles className={cn('h-4 w-4', rating.color)} />
+  1247→            <span className={cn('text-sm font-semibold', rating.color)}>{rating.label}</span>
+  1248→          </div>
+  1249→        </div>
+  1250→      </div>
+  1251→
+  1252→      {/* Generate button */}
+  1253→      <Button
+  1254→        onClick={handleRegenerateClick}
+  1255→        className="gap-2 bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold hover:shadow-lg hover:shadow-cyan/20"
+  1256→      >
+  1257→        <RefreshCw className="h-4 w-4" />
+  1258→        Regenerate Token
+  1259→      </Button>
+  1260→
+  1261→      {/* Token output */}
+  1262→      {token && (
+  1263→        <motion.div
+  1264→          initial={{ opacity: 0, y: 12 }}
+  1265→          animate={{ opacity: 1, y: 0 }}
+  1266→          transition={{ duration: 0.35 }}
+  1267→          className="rounded-lg border border-cyan/10 bg-slate-950/60 p-4 space-y-3"
+  1268→        >
+  1269→          <div className="flex items-center justify-between gap-2 flex-wrap">
+  1270→            <div className="flex items-center gap-2">
+  1271→              <KeyRound className="h-4 w-4 text-cyan" />
+  1272→              <span className="font-semibold text-foreground">Generated token</span>
+  1273→              <Badge variant="secondary" className="text-xs font-mono">
+  1274→                {token.length} chars
+  1275→              </Badge>
+  1276→            </div>
+  1277→            <div className="flex items-center gap-1.5">
+  1278→              <Button
+  1279→                type="button"
+  1280→                variant="ghost"
+  1281→                size="sm"
+  1282→                onClick={() => setRevealed((r) => !r)}
+  1283→                className="gap-1.5"
+  1284→                aria-label={revealed ? 'Hide token' : 'Reveal token'}
+  1285→              >
+  1286→                {revealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+  1287→                <span className="hidden sm:inline">{revealed ? 'Hide' : 'Reveal'}</span>
+  1288→              </Button>
+  1289→              <CopyButton value={token} />
+  1290→            </div>
+  1291→          </div>
+  1292→          <pre
+  1293→            className="font-mono text-sm text-cyan/90 bg-slate-950/80 rounded-md p-3 break-all whitespace-pre-wrap leading-relaxed select-all"
+  1294→            aria-label="Generated security token"
+  1295→          >
+  1296→            {revealed ? token : '•'.repeat(Math.min(token.length, 32))}
+  1297→          </pre>
+  1298→        </motion.div>
+  1299→      )}
+  1300→    </div>
+  1301→  )
+  1302→}
+  1303→
+  1304→// ============================================================================
+  1305→// ─── Tool metadata (for tab config) ────────────────────────────────────────
+  1306→// ============================================================================
+  1307→
+  1308→interface ToolMeta {
+  1309→  id: string
+  1310→  label: string
+  1311→  shortLabel: string
+  1312→  icon: typeof Mail
+  1313→  title: string
+  1314→  description: string
+  1315→}
+  1316→
+  1317→const TOOLS: ToolMeta[] = [
+  1318→  {
+  1319→    id: 'breach',
+  1320→    label: 'Breach Checker',
+  1321→    shortLabel: 'Breach',
+  1322→    icon: Mail,
+  1323→    title: 'Breach Checker',
+  1324→    description: 'Check if an email address appears in known data breaches.',
+  1325→  },
+  1326→  {
+  1327→    id: 'hash',
+  1328→    label: 'Hash Generator',
+  1329→    shortLabel: 'Hash',
+  1330→    icon: HashIcon,
+  1331→    title: 'Hash Generator',
+  1332→    description: 'Compute MD5, SHA-1, SHA-256 and SHA-512 hashes of any text.',
+  1333→  },
+  1334→  {
+  1335→    id: 'url',
+  1336→    label: 'URL Scanner',
+  1337→    shortLabel: 'URL',
+  1338→    icon: Globe,
+  1339→    title: 'URL Scanner',
+  1340→    description: 'Heuristically score a URL for phishing and malware risk.',
+  1341→  },
+  1342→  {
+  1343→    id: 'token',
+  1344→    label: 'Token Generator',
+  1345→    shortLabel: 'Token',
+  1346→    icon: KeyRound,
+  1347→    title: 'Token Generator',
+  1348→    description: 'Generate cryptographically secure random tokens and UUIDs.',
+  1349→  },
+  1350→]
+  1351→
+  1352→// ============================================================================
+  1353→// ─── Page ──────────────────────────────────────────────────────────────────
+  1354→// ============================================================================
+  1355→
+  1356→export default function SecurityToolsPage() {
+  1357→  const setCurrentPage = useAppStore((s) => s.setCurrentPage)
+  1358→  const [activeTool, setActiveTool] = useState('breach')
+  1359→
+  1360→  const containerVariants = {
+  1361→    hidden: { opacity: 0 },
+  1362→    visible: {
+  1363→      opacity: 1,
+  1364→      transition: { staggerChildren: 0.12, delayChildren: 0.05 },
+  1365→    },
+  1366→  }
+  1367→  const itemVariants = {
+  1368→    hidden: { opacity: 0, y: 20 },
+  1369→    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' as const } },
+  1370→  }
+  1371→
+  1372→  return (
+  1373→    <div className="pt-24 pb-16 min-h-screen">
+  1374→      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+  1375→        <motion.div
+  1376→          variants={containerVariants}
+  1377→          initial="hidden"
+  1378→          animate="visible"
+  1379→          className="flex flex-col gap-8"
+  1380→        >
+  1381→          {/* Header */}
+  1382→          <motion.div variants={itemVariants} className="text-center sm:text-left">
+  1383→            <div className="inline-flex items-center gap-3 mb-4">
+  1384→              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cyan/10 border border-cyan/20 glow-cyan">
+  1385→                <ShieldCheck className="h-6 w-6 text-cyan" />
+  1386→              </div>
+  1387→              <Badge variant="outline" className="border-cyan/30 text-cyan bg-cyan/5">
+  1388→                <Sparkles className="h-3 w-3" />
+  1389→                ThreatZero Toolkit
+  1390→              </Badge>
+  1391→            </div>
+  1392→            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
+  1393→              <span className="gradient-text">Security Toolkit</span>
+  1394→            </h1>
+  1395→            <p className="mt-3 text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto sm:mx-0">
+  1396→              Four client-side security utilities — check data breaches, generate hashes, scan
+  1397→              suspicious URLs and create cryptographically secure tokens. Everything runs in your
+  1398→              browser; no data is ever sent to a server.
+  1399→            </p>
+  1400→          </motion.div>
+  1401→
+  1402→          {/* Tools card with global Tabs */}
+  1403→          <motion.div variants={itemVariants}>
+  1404→            <Card className="glass-strong card-accent card-lift overflow-hidden">
+  1405→              <Tabs value={activeTool} onValueChange={setActiveTool} className="gap-0">
+  1406→                <CardHeader className="border-b border-cyan/10">
+  1407→                  <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto bg-slate-950/40 p-1">
+  1408→                    {TOOLS.map((tool) => {
+  1409→                      const Icon = tool.icon
+  1410→                      return (
+  1411→                        <TabsTrigger
+  1412→                          key={tool.id}
+  1413→                          value={tool.id}
+  1414→                          className="flex flex-col items-center gap-1 py-2 px-2 data-[state=active]:bg-cyan/10 data-[state=active]:text-cyan data-[state=active]:shadow-none"
+  1415→                        >
+  1416→                          <Icon className="h-4 w-4" />
+  1417→                          <span className="text-xs sm:text-sm font-medium">{tool.shortLabel}</span>
+  1418→                        </TabsTrigger>
+  1419→                      )
+  1420→                    })}
+  1421→                  </TabsList>
+  1422→                </CardHeader>
+  1423→                <CardContent>
+  1424→                  {TOOLS.map((tool) => (
+  1425→                    <TabsContent key={tool.id} value={tool.id} className="mt-2">
+  1426→                      <div className="mb-5">
+  1427→                        <CardTitle className="flex items-center gap-2 text-xl">
+  1428→                          <tool.icon className="h-5 w-5 text-cyan" />
+  1429→                          {tool.title}
+  1430→                        </CardTitle>
+  1431→                        <CardDescription className="mt-1.5">
+  1432→                          {tool.description}
+  1433→                        </CardDescription>
+  1434→                      </div>
+  1435→                      {tool.id === 'breach' && <BreachChecker />}
+  1436→                      {tool.id === 'hash' && <HashGenerator />}
+  1437→                      {tool.id === 'url' && <UrlScanner />}
+  1438→                      {tool.id === 'token' && <TokenGenerator />}
+  1439→                    </TabsContent>
+  1440→                  ))}
+  1441→                </CardContent>
+  1442→              </Tabs>
+  1443→            </Card>
+  1444→          </motion.div>
+  1445→
+  1446→          {/* Footer CTA */}
+  1447→          <motion.div variants={itemVariants}>
+  1448→            <Card className="glass card-accent">
+  1449→              <CardContent className="flex flex-col sm:flex-row items-center justify-between gap-4 py-6">
+  1450→                <div className="flex items-center gap-3 text-center sm:text-left">
+  1451→                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cyber-purple/15 border border-cyber-purple/20">
+  1452→                    <Lock className="h-5 w-5 text-cyber-purple" />
+  1453→                  </div>
+  1454→                  <div>
+  1455→                    <h3 className="font-semibold text-foreground">Want to learn more?</h3>
+  1456→                    <p className="text-sm text-muted-foreground">
+  1457→                      Explore our learning modules and security quizzes.
+  1458→                    </p>
+  1459→                  </div>
+  1460→                </div>
+  1461→                <Button
+  1462→                  onClick={() => setCurrentPage('home')}
+  1463→                  variant="outline"
+  1464→                  className="gap-2 border-cyan/30 text-cyan hover:bg-cyan/10"
+  1465→                >
+  1466→                  <ArrowLeft className="h-4 w-4" />
+  1467→                  Back to Home
+  1468→                  <ChevronRight className="h-4 w-4" />
+  1469→                </Button>
+  1470→              </CardContent>
+  1471→            </Card>
+  1472→          </motion.div>
+  1473→        </motion.div>
+  1474→      </div>
+  1475→    </div>
+  1476→  )
+  1477→}
+  1478→

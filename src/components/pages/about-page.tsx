@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { motion, useInView } from 'framer-motion'
+import { motion } from 'framer-motion'
 import {
   Shield,
   CheckCircle2,
@@ -26,28 +26,28 @@ import { Button } from '@/components/ui/button'
 // ─── Animated Counter ────────────────────────────────────────
 function AnimatedCounter({ value, suffix = '', prefix = '' }: { value: number; suffix?: string; prefix?: string }) {
   const [count, setCount] = useState(0)
-  const ref = useRef<HTMLSpanElement>(null)
-  const isInView = useInView(ref, { once: true, margin: '-80px' })
+  const hasAnimated = useRef(false)
 
   useEffect(() => {
-    if (!isInView) return
-    let start = 0
+    if (hasAnimated.current) return
+    hasAnimated.current = true
     const duration = 2000
-    const increment = value / (duration / 16)
+    const startTime = Date.now()
     const timer = setInterval(() => {
-      start += increment
-      if (start >= value) {
-        setCount(value)
+      const elapsed = Date.now() - startTime
+      const progress = Math.min(elapsed / duration, 1)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      setCount(Math.round(eased * value))
+      if (progress >= 1) {
         clearInterval(timer)
-      } else {
-        setCount(Math.floor(start))
+        setCount(value)
       }
     }, 16)
     return () => clearInterval(timer)
-  }, [isInView, value])
+  }, [value])
 
   return (
-    <span ref={ref} className="gradient-text font-bold">
+    <span className="gradient-text font-bold">
       {prefix}{count.toLocaleString()}{suffix}
     </span>
   )
@@ -118,11 +118,10 @@ const platformFeatures = [
 
 const cyberStats = [
   {
-    value: 10500,
-    suffix: '',
+    value: 10,
+    suffix: 'T',
     prefix: '$',
     label: 'Cybercrime will cost $10.5 trillion annually by 2025',
-    displayValue: '10.5T',
   },
   {
     value: 95,

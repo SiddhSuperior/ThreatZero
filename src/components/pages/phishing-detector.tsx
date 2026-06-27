@@ -21,6 +21,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Progress } from '@/components/ui/progress'
+import { useUserProgress } from '@/hooks/use-user-progress'
 
 // ─── Types ──────────────────────────────────────────────────
 type RiskLevel = 'Safe' | 'Suspicious' | 'Dangerous'
@@ -375,9 +376,11 @@ export default function PhishingDetector() {
   const [urlResult, setUrlResult] = useState<AnalysisResult | null>(null)
   const [emailLoading, setEmailLoading] = useState(false)
   const [urlLoading, setUrlLoading] = useState(false)
+  const { recordToolUsed } = useUserProgress()
 
   const handleEmailAnalysis = useCallback(() => {
     if (!emailContent.trim()) return
+    recordToolUsed('phishing-detector')
     setEmailLoading(true)
     setEmailResult(null)
     const delay = 1000 + Math.random() * 1000
@@ -386,10 +389,11 @@ export default function PhishingDetector() {
       setEmailResult(result)
       setEmailLoading(false)
     }, delay)
-  }, [emailContent])
+  }, [emailContent, recordToolUsed])
 
   const handleURLAnalysis = useCallback(() => {
     if (!urlInput.trim()) return
+    recordToolUsed('phishing-detector')
     setUrlLoading(true)
     setUrlResult(null)
     const delay = 800 + Math.random() * 800
@@ -398,7 +402,7 @@ export default function PhishingDetector() {
       setUrlResult(result)
       setUrlLoading(false)
     }, delay)
-  }, [urlInput])
+  }, [urlInput, recordToolUsed])
 
   return (
     <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto pt-24">
@@ -539,7 +543,8 @@ export default function PhishingDetector() {
                               initial={{ opacity: 0, x: -10 }}
                               animate={{ opacity: 1, x: 0 }}
                               transition={{ delay: i * 0.15 }}
-                              className="flex items-start gap-2 text-sm text-muted-foreground"
+                              className="animate-fade-up-stagger flex items-start gap-2 text-sm text-muted-foreground"
+                              style={{ '--stagger-i': i } as React.CSSProperties}
                             >
                               <AlertTriangle
                                 className="w-4 h-4 mt-0.5 shrink-0"
@@ -683,7 +688,8 @@ export default function PhishingDetector() {
                               initial={{ opacity: 0, x: -10 }}
                               animate={{ opacity: 1, x: 0 }}
                               transition={{ delay: i * 0.15 }}
-                              className="flex items-start gap-2 text-sm text-muted-foreground"
+                              className="animate-fade-up-stagger flex items-start gap-2 text-sm text-muted-foreground"
+                              style={{ '--stagger-i': i } as React.CSSProperties}
                             >
                               <AlertTriangle
                                 className="w-4 h-4 mt-0.5 shrink-0"

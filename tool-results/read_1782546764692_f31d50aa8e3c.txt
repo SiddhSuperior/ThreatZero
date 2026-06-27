@@ -1,0 +1,719 @@
+     1→'use client'
+     2→
+     3→import { useState, useCallback } from 'react'
+     4→import { motion, AnimatePresence } from 'framer-motion'
+     5→import {
+     6→  Mail,
+     7→  Link2,
+     8→  ShieldAlert,
+     9→  ShieldCheck,
+    10→  ShieldQuestion,
+    11→  AlertTriangle,
+    12→  Loader2,
+    13→  ChevronRight,
+    14→  Globe,
+    15→  ExternalLink,
+    16→} from 'lucide-react'
+    17→import { Card, CardContent } from '@/components/ui/card'
+    18→import { Button } from '@/components/ui/button'
+    19→import { Input } from '@/components/ui/input'
+    20→import { Textarea } from '@/components/ui/textarea'
+    21→import { Badge } from '@/components/ui/badge'
+    22→import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+    23→import { Progress } from '@/components/ui/progress'
+    24→import { useUserProgress } from '@/hooks/use-user-progress'
+    25→
+    26→// ─── Types ──────────────────────────────────────────────────
+    27→type RiskLevel = 'Safe' | 'Suspicious' | 'Dangerous'
+    28→
+    29→interface AnalysisResult {
+    30→  riskScore: number
+    31→  riskLevel: RiskLevel
+    32→  findings: string[]
+    33→  details: string
+    34→}
+    35→
+    36→// ─── Risk Level Helpers ─────────────────────────────────────
+    37→function getRiskLevel(score: number): RiskLevel {
+    38→  if (score <= 30) return 'Safe'
+    39→  if (score <= 60) return 'Suspicious'
+    40→  return 'Dangerous'
+    41→}
+    42→
+    43→function getRiskColor(score: number): string {
+    44→  if (score <= 30) return '#22C55E'
+    45→  if (score <= 60) return '#F59E0B'
+    46→  return '#EF4444'
+    47→}
+    48→
+    49→function getRiskGlowClass(score: number): string {
+    50→  if (score <= 30) return 'glow-green'
+    51→  if (score <= 60) return ''
+    52→  return 'glow-red'
+    53→}
+    54→
+    55→function getRiskIcon(score: number) {
+    56→  if (score <= 30) return ShieldCheck
+    57→  if (score <= 60) return ShieldQuestion
+    58→  return ShieldAlert
+    59→}
+    60→
+    61→// ─── Circular Risk Gauge ────────────────────────────────────
+    62→function RiskGauge({ score, icon: Icon }: { score: number; icon: React.ElementType }) {
+    63→  const color = getRiskColor(score)
+    64→  const radius = 70
+    65→  const circumference = 2 * Math.PI * radius
+    66→  const offset = circumference - (score / 100) * circumference
+    67→
+    68→  return (
+    69→    <div className="relative w-44 h-44 mx-auto">
+    70→      <svg className="w-full h-full -rotate-90" viewBox="0 0 160 160">
+    71→        {/* Background circle */}
+    72→        <circle
+    73→          cx="80"
+    74→          cy="80"
+    75→          r={radius}
+    76→          fill="none"
+    77→          stroke="rgba(255,255,255,0.05)"
+    78→          strokeWidth="10"
+    79→        />
+    80→        {/* Progress circle */}
+    81→        <motion.circle
+    82→          cx="80"
+    83→          cy="80"
+    84→          r={radius}
+    85→          fill="none"
+    86→          stroke={color}
+    87→          strokeWidth="10"
+    88→          strokeLinecap="round"
+    89→          strokeDasharray={circumference}
+    90→          initial={{ strokeDashoffset: circumference }}
+    91→          animate={{ strokeDashoffset: offset }}
+    92→          transition={{ duration: 1.2, ease: 'easeOut' }}
+    93→          style={{
+    94→            filter: `drop-shadow(0 0 8px ${color}80)`,
+    95→          }}
+    96→        />
+    97→      </svg>
+    98→      {/* Center content */}
+    99→      <div className="absolute inset-0 flex flex-col items-center justify-center">
+   100→        <Icon className="w-6 h-6 mb-1" style={{ color }} />
+   101→        <motion.span
+   102→          className="text-3xl font-bold"
+   103→          style={{ color }}
+   104→          initial={{ scale: 0.5, opacity: 0 }}
+   105→          animate={{ scale: 1, opacity: 1 }}
+   106→          transition={{ delay: 0.5, duration: 0.4, type: 'spring' }}
+   107→        >
+   108→          {score}
+   109→        </motion.span>
+   110→        <span className="text-xs text-muted-foreground">Risk Score</span>
+   111→      </div>
+   112→    </div>
+   113→  )
+   114→}
+   115→
+   116→// ─── Mock Email Analysis ────────────────────────────────────
+   117→function analyzeEmail(content: string): AnalysisResult {
+   118→  const findings: string[] = []
+   119→  let score = 0
+   120→  const lower = content.toLowerCase()
+   121→
+   122→  // Check for urgent language
+   123→  const urgentPatterns = [
+   124→    'urgent',
+   125→    'immediate',
+   126→    'act now',
+   127→    'right away',
+   128→    'asap',
+   129→    'last chance',
+   130→    'final notice',
+   131→    'expire',
+   132→    'suspend',
+   133→    'unauthorized',
+   134→    'verify immediately',
+   135→  ]
+   136→  const urgentMatches = urgentPatterns.filter((p) => lower.includes(p))
+   137→  if (urgentMatches.length > 0) {
+   138→    score += 20 * Math.min(urgentMatches.length, 2)
+   139→    findings.push(
+   140→      `Urgent/threatening language detected: "${urgentMatches[0]}"`
+   141→    )
+   142→  }
+   143→
+   144→  // Check for suspicious links
+   145→  const linkPatterns = [
+   146→    'http://',
+   147→    'bit.ly',
+   148→    'tinyurl',
+   149→    'click here',
+   150→    'tap here',
+   151→    'go to',
+   152→    'follow this link',
+   153→  ]
+   154→  const linkMatches = linkPatterns.filter((p) => lower.includes(p))
+   155→  if (linkMatches.length > 0) {
+   156→    score += 15 * Math.min(linkMatches.length, 2)
+   157→    findings.push('Contains suspicious links or link shorteners')
+   158→  }
+   159→
+   160→  // Check for requests for personal info
+   161→  const personalPatterns = [
+   162→    'social security',
+   163→    'ssn',
+   164→    'password',
+   165→    'credit card',
+   166→    'bank account',
+   167→    'pin number',
+   168→    'date of birth',
+   169→    'verify your identity',
+   170→    'confirm your account',
+   171→    'update your information',
+   172→  ]
+   173→  const personalMatches = personalPatterns.filter((p) => lower.includes(p))
+   174→  if (personalMatches.length > 0) {
+   175→    score += 20 * Math.min(personalMatches.length, 2)
+   176→    findings.push(
+   177→      `Requests personal/sensitive information: "${personalMatches[0]}"`
+   178→    )
+   179→  }
+   180→
+   181→  // Check for grammatical errors (simple heuristic)
+   182→  const grammarPatterns = [
+   183→    'dear customer',
+   184→    'dear user',
+   185→    'dear member',
+   186→    'valued customer',
+   187→    'am writing to inform',
+   188→    'kindly',
+   189→    'do the needful',
+   190→  ]
+   191→  const grammarMatches = grammarPatterns.filter((p) => lower.includes(p))
+   192→  if (grammarMatches.length > 0) {
+   193→    score += 10
+   194→    findings.push('Generic greeting or unusual phrasing detected')
+   195→  }
+   196→
+   197→  // Check for impersonation
+   198→  const impersonationPatterns = [
+   199→    'bank',
+   200→    'paypal',
+   201→    'amazon',
+   202→    'apple',
+   203→    'microsoft',
+   204→    'google',
+   205→    'irs',
+   206→    'government',
+   207→    'support team',
+   208→    'security team',
+   209→  ]
+   210→  const impersonationMatches = impersonationPatterns.filter((p) =>
+   211→    lower.includes(p)
+   212→  )
+   213→  if (impersonationMatches.length > 0) {
+   214→    score += 10
+   215→    findings.push(
+   216→      `Impersonates known organization: "${impersonationMatches[0]}"`
+   217→    )
+   218→  }
+   219→
+   220→  // Short emails are suspicious
+   221→  if (content.length < 100 && content.length > 10) {
+   222→    score += 5
+   223→    findings.push('Unusually short message — common in phishing')
+   224→  }
+   225→
+   226→  // Attachments mention
+   227→  if (lower.includes('attachment') || lower.includes('attached file') || lower.includes('download')) {
+   228→    score += 10
+   229→    findings.push('Mentions attachments or downloads')
+   230→  }
+   231→
+   232→  // Clamp score
+   233→  score = Math.min(score, 100)
+   234→
+   235→  if (findings.length === 0) {
+   236→    findings.push('No significant phishing indicators detected')
+   237→  }
+   238→
+   239→  const riskLevel = getRiskLevel(score)
+   240→  const details =
+   241→    riskLevel === 'Safe'
+   242→      ? 'This email appears to be legitimate with no major red flags. However, always remain cautious.'
+   243→      : riskLevel === 'Suspicious'
+   244→        ? 'This email contains some suspicious elements. Verify the sender through official channels before taking any action.'
+   245→        : 'This email exhibits multiple phishing indicators. Do NOT click any links or provide any information. Report this email as phishing.'
+   246→
+   247→  return { riskScore: score, riskLevel, findings, details }
+   248→}
+   249→
+   250→// ─── Mock URL Analysis ──────────────────────────────────────
+   251→function analyzeURL(url: string): AnalysisResult {
+   252→  const findings: string[] = []
+   253→  let score = 0
+   254→
+   255→  try {
+   256→    const urlObj = new URL(url.startsWith('http') ? url : `https://${url}`)
+   257→    const hostname = urlObj.hostname
+   258→
+   259→    // Check for IP address instead of domain
+   260→    if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)) {
+   261→      score += 25
+   262→      findings.push('Uses IP address instead of domain name')
+   263→    }
+   264→
+   265→    // Check for unusual TLD
+   266→    const suspiciousTLDs = ['.xyz', '.top', '.click', '.buzz', '.info', '.tk', '.ml', '.ga', '.cf']
+   267→    if (suspiciousTLDs.some((tld) => hostname.endsWith(tld))) {
+   268→      score += 20
+   269→      findings.push('Uses suspicious/uncommon top-level domain')
+   270→    }
+   271→
+   272→    // Check for excessive subdomains
+   273→    const parts = hostname.split('.')
+   274→    if (parts.length > 4) {
+   275→      score += 15
+   276→      findings.push('Excessive number of subdomains')
+   277→    }
+   278→
+   279→    // Check for misspelled domains
+   280→    const commonDomains = [
+   281→      'google',
+   282→      'facebook',
+   283→      'amazon',
+   284→      'microsoft',
+   285→      'apple',
+   286→      'paypal',
+   287→      'netflix',
+   288→      'twitter',
+   289→      'instagram',
+   290→      'linkedin',
+   291→    ]
+   292→    for (const domain of commonDomains) {
+   293→      // Simple misspelling check: Levenshtein-like - check if hostname contains a close match
+   294→      if (hostname.includes(domain) && !hostname.endsWith(`${domain}.com`) && !hostname.endsWith(`${domain}.org`) && !hostname.endsWith(`${domain}.net`)) {
+   295→        // Contains the brand name but not on the official domain
+   296→        const isOfficial = hostname === `${domain}.com` || hostname === `www.${domain}.com`
+   297→        if (!isOfficial && hostname.includes(domain)) {
+   298→          score += 20
+   299→          findings.push(`Possible typosquatting of "${domain}"`)
+   300→          break
+   301→        }
+   302→      }
+   303→    }
+   304→
+   305→    // Check for hyphenated domains (common in phishing)
+   306→    if (hostname.split('.').some((part) => part.includes('-') && part.length > 6)) {
+   307→      score += 10
+   308→      findings.push('Contains hyphenated domain segments — common in phishing')
+   309→    }
+   310→
+   311→    // Check for HTTP instead of HTTPS
+   312→    if (urlObj.protocol === 'http:') {
+   313→      score += 15
+   314→      findings.push('Uses insecure HTTP protocol instead of HTTPS')
+   315→    }
+   316→
+   317→    // Check for suspicious path patterns
+   318→    const path = urlObj.pathname.toLowerCase()
+   319→    if (path.includes('login') || path.includes('signin') || path.includes('verify') || path.includes('secure') || path.includes('account')) {
+   320→      score += 10
+   321→      findings.push('URL path contains sensitive action keywords')
+   322→    }
+   323→
+   324→    // Long URL (obfuscation)
+   325→    if (url.length > 100) {
+   326→      score += 10
+   327→      findings.push('Unusually long URL — may be attempting obfuscation')
+   328→    }
+   329→
+   330→  } catch {
+   331→    // Invalid URL
+   332→    score += 30
+   333→    findings.push('Invalid or malformed URL format')
+   334→  }
+   335→
+   336→  // Clamp score
+   337→  score = Math.min(score, 100)
+   338→
+   339→  if (findings.length === 0) {
+   340→    findings.push('No significant phishing indicators detected in this URL')
+   341→  }
+   342→
+   343→  const riskLevel = getRiskLevel(score)
+   344→  const details =
+   345→    riskLevel === 'Safe'
+   346→      ? 'This URL appears to be legitimate with no major red flags. Always verify you recognize the destination.'
+   347→      : riskLevel === 'Suspicious'
+   348→        ? 'This URL has some suspicious characteristics. Double-check the domain carefully before visiting.'
+   349→        : 'This URL exhibits strong phishing indicators. Do NOT visit this link. Report it if possible.'
+   350→
+   351→  return { riskScore: score, riskLevel, findings, details }
+   352→}
+   353→
+   354→// ─── Example Indicators ─────────────────────────────────────
+   355→const emailIndicators = [
+   356→  'Urgent language',
+   357→  'Suspicious links',
+   358→  'Requests for info',
+   359→  'Generic greeting',
+   360→  'Grammatical errors',
+   361→]
+   362→
+   363→const urlIndicators = [
+   364→  'IP addresses',
+   365→  'Unusual TLDs',
+   366→  'Typosquatting',
+   367→  'HTTP protocol',
+   368→  'Excessive subdomains',
+   369→]
+   370→
+   371→// ─── Main Phishing Detector Page ────────────────────────────
+   372→export default function PhishingDetector() {
+   373→  const [emailContent, setEmailContent] = useState('')
+   374→  const [urlInput, setUrlInput] = useState('')
+   375→  const [emailResult, setEmailResult] = useState<AnalysisResult | null>(null)
+   376→  const [urlResult, setUrlResult] = useState<AnalysisResult | null>(null)
+   377→  const [emailLoading, setEmailLoading] = useState(false)
+   378→  const [urlLoading, setUrlLoading] = useState(false)
+   379→  const { recordToolUsed } = useUserProgress()
+   380→
+   381→  const handleEmailAnalysis = useCallback(() => {
+   382→    if (!emailContent.trim()) return
+   383→    recordToolUsed('phishing-detector')
+   384→    setEmailLoading(true)
+   385→    setEmailResult(null)
+   386→    const delay = 1000 + Math.random() * 1000
+   387→    setTimeout(() => {
+   388→      const result = analyzeEmail(emailContent)
+   389→      setEmailResult(result)
+   390→      setEmailLoading(false)
+   391→    }, delay)
+   392→  }, [emailContent, recordToolUsed])
+   393→
+   394→  const handleURLAnalysis = useCallback(() => {
+   395→    if (!urlInput.trim()) return
+   396→    recordToolUsed('phishing-detector')
+   397→    setUrlLoading(true)
+   398→    setUrlResult(null)
+   399→    const delay = 800 + Math.random() * 800
+   400→    setTimeout(() => {
+   401→      const result = analyzeURL(urlInput)
+   402→      setUrlResult(result)
+   403→      setUrlLoading(false)
+   404→    }, delay)
+   405→  }, [urlInput, recordToolUsed])
+   406→
+   407→  return (
+   408→    <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto pt-24">
+   409→      {/* Section Header */}
+   410→      <motion.div
+   411→        initial={{ opacity: 0, y: -20 }}
+   412→        animate={{ opacity: 1, y: 0 }}
+   413→        transition={{ duration: 0.6 }}
+   414→        className="text-center mb-12"
+   415→      >
+   416→        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">
+   417→          <span className="gradient-text">Phishing Detector</span>
+   418→        </h1>
+   419→        <div className="neon-line w-32 mx-auto mb-4" />
+   420→        <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+   421→          Paste an email or URL to analyze it for phishing indicators. Our AI
+   422→          checks for common tricks used by attackers.
+   423→        </p>
+   424→      </motion.div>
+   425→
+   426→      {/* Example Indicators */}
+   427→      <motion.div
+   428→        initial={{ opacity: 0, y: 10 }}
+   429→        animate={{ opacity: 1, y: 0 }}
+   430→        transition={{ duration: 0.5, delay: 0.2 }}
+   431→        className="flex flex-wrap justify-center gap-2 mb-10"
+   432→      >
+   433→        {emailIndicators.map((indicator) => (
+   434→          <Badge
+   435→            key={indicator}
+   436→            variant="outline"
+   437→            className="border-cyber-red/30 text-cyber-red/80 text-xs"
+   438→          >
+   439→            <AlertTriangle className="w-3 h-3 mr-1" />
+   440→            {indicator}
+   441→          </Badge>
+   442→        ))}
+   443→      </motion.div>
+   444→
+   445→      {/* Tabs */}
+   446→      <Tabs defaultValue="email" className="w-full">
+   447→        <TabsList className="mx-auto flex w-full max-w-md glass-strong">
+   448→          <TabsTrigger
+   449→            value="email"
+   450→            className="flex-1 gap-2 data-[state=active]:bg-cyan/10 data-[state=active]:text-cyan"
+   451→          >
+   452→            <Mail className="w-4 h-4" />
+   453→            Email Analysis
+   454→          </TabsTrigger>
+   455→          <TabsTrigger
+   456→            value="url"
+   457→            className="flex-1 gap-2 data-[state=active]:bg-cyan/10 data-[state=active]:text-cyan"
+   458→          >
+   459→            <Globe className="w-4 h-4" />
+   460→            URL Analysis
+   461→          </TabsTrigger>
+   462→        </TabsList>
+   463→
+   464→        {/* Email Analysis Tab */}
+   465→        <TabsContent value="email">
+   466→          <motion.div
+   467→            initial={{ opacity: 0, x: -20 }}
+   468→            animate={{ opacity: 1, x: 0 }}
+   469→            transition={{ duration: 0.4 }}
+   470→          >
+   471→            <Card className="glass-strong border-border/50">
+   472→              <CardContent className="p-6 space-y-6">
+   473→                <div>
+   474→                  <label className="text-sm font-medium text-foreground mb-2 block">
+   475→                    Paste Email Content
+   476→                  </label>
+   477→                  <Textarea
+   478→                    placeholder="Paste the suspicious email content here... (e.g., 'Dear Customer, your account has been compromised. Click here to verify...')"
+   479→                    value={emailContent}
+   480→                    onChange={(e) => setEmailContent(e.target.value)}
+   481→                    className="min-h-[140px] glass border-border/50 focus:border-cyan/50 resize-none"
+   482→                  />
+   483→                </div>
+   484→
+   485→                <Button
+   486→                  onClick={handleEmailAnalysis}
+   487→                  disabled={emailLoading || !emailContent.trim()}
+   488→                  className="w-full sm:w-auto gap-2 bg-cyan/10 text-cyan hover:bg-cyan/20 border border-cyan/30"
+   489→                >
+   490→                  {emailLoading ? (
+   491→                    <>
+   492→                      <Loader2 className="w-4 h-4 animate-spin" />
+   493→                      Analyzing...
+   494→                    </>
+   495→                  ) : (
+   496→                    <>
+   497→                      <ShieldAlert className="w-4 h-4" />
+   498→                      Analyze Email
+   499→                    </>
+   500→                  )}
+   501→                </Button>
+   502→
+   503→                {/* Email Results */}
+   504→                <AnimatePresence mode="wait">
+   505→                  {emailResult && (
+   506→                    <motion.div
+   507→                      key="email-result"
+   508→                      initial={{ opacity: 0, y: 20 }}
+   509→                      animate={{ opacity: 1, y: 0 }}
+   510→                      exit={{ opacity: 0, y: -20 }}
+   511→                      transition={{ duration: 0.5 }}
+   512→                      className="space-y-6 pt-4"
+   513→                    >
+   514→                      <div className="neon-line" />
+   515→
+   516→                      {/* Risk Gauge */}
+   517→                      <RiskGauge score={emailResult.riskScore} icon={getRiskIcon(emailResult.riskScore)} />
+   518→
+   519→                      {/* Risk Level Badge */}
+   520→                      <div className="text-center">
+   521→                        <Badge
+   522→                          className={`text-sm px-4 py-1.5 ${getRiskGlowClass(emailResult.riskScore)}`}
+   523→                          style={{
+   524→                            backgroundColor: `${getRiskColor(emailResult.riskScore)}20`,
+   525→                            color: getRiskColor(emailResult.riskScore),
+   526→                            borderColor: `${getRiskColor(emailResult.riskScore)}40`,
+   527→                          }}
+   528→                        >
+   529→                          {emailResult.riskLevel}
+   530→                        </Badge>
+   531→                      </div>
+   532→
+   533→                      {/* Findings */}
+   534→                      <div className="space-y-3">
+   535→                        <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+   536→                          <ChevronRight className="w-4 h-4 text-cyan" />
+   537→                          Analysis Findings
+   538→                        </h3>
+   539→                        <ul className="space-y-2">
+   540→                          {emailResult.findings.map((finding, i) => (
+   541→                            <motion.li
+   542→                              key={i}
+   543→                              initial={{ opacity: 0, x: -10 }}
+   544→                              animate={{ opacity: 1, x: 0 }}
+   545→                              transition={{ delay: i * 0.15 }}
+   546→                              className="flex items-start gap-2 text-sm text-muted-foreground"
+   547→                            >
+   548→                              <AlertTriangle
+   549→                                className="w-4 h-4 mt-0.5 shrink-0"
+   550→                                style={{ color: getRiskColor(emailResult.riskScore) }}
+   551→                              />
+   552→                              {finding}
+   553→                            </motion.li>
+   554→                          ))}
+   555→                        </ul>
+   556→                      </div>
+   557→
+   558→                      {/* Details */}
+   559→                      <div className="glass rounded-lg p-4">
+   560→                        <p className="text-sm text-muted-foreground leading-relaxed">
+   561→                          {emailResult.details}
+   562→                        </p>
+   563→                      </div>
+   564→                    </motion.div>
+   565→                  )}
+   566→                </AnimatePresence>
+   567→              </CardContent>
+   568→            </Card>
+   569→          </motion.div>
+   570→        </TabsContent>
+   571→
+   572→        {/* URL Analysis Tab */}
+   573→        <TabsContent value="url">
+   574→          <motion.div
+   575→            initial={{ opacity: 0, x: 20 }}
+   576→            animate={{ opacity: 1, x: 0 }}
+   577→            transition={{ duration: 0.4 }}
+   578→          >
+   579→            <Card className="glass-strong border-border/50">
+   580→              <CardContent className="p-6 space-y-6">
+   581→                <div>
+   582→                  <label className="text-sm font-medium text-foreground mb-2 block">
+   583→                    Enter URL to Analyze
+   584→                  </label>
+   585→                  <div className="relative">
+   586→                    <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+   587→                    <Input
+   588→                      placeholder="e.g., https://amaz0n-security-verify.xyz/login"
+   589→                      value={urlInput}
+   590→                      onChange={(e) => setUrlInput(e.target.value)}
+   591→                      className="pl-10 glass border-border/50 focus:border-cyan/50"
+   592→                    />
+   593→                  </div>
+   594→                </div>
+   595→
+   596→                {/* URL Indicators */}
+   597→                <div className="flex flex-wrap gap-2">
+   598→                  {urlIndicators.map((indicator) => (
+   599→                    <Badge
+   600→                      key={indicator}
+   601→                      variant="outline"
+   602→                      className="border-cyber-amber/30 text-cyber-amber/80 text-xs"
+   603→                    >
+   604→                      {indicator}
+   605→                    </Badge>
+   606→                  ))}
+   607→                </div>
+   608→
+   609→                <Button
+   610→                  onClick={handleURLAnalysis}
+   611→                  disabled={urlLoading || !urlInput.trim()}
+   612→                  className="w-full sm:w-auto gap-2 bg-cyan/10 text-cyan hover:bg-cyan/20 border border-cyan/30"
+   613→                >
+   614→                  {urlLoading ? (
+   615→                    <>
+   616→                      <Loader2 className="w-4 h-4 animate-spin" />
+   617→                      Analyzing...
+   618→                    </>
+   619→                  ) : (
+   620→                    <>
+   621→                      <ExternalLink className="w-4 h-4" />
+   622→                      Analyze URL
+   623→                    </>
+   624→                  )}
+   625→                </Button>
+   626→
+   627→                {/* URL Results */}
+   628→                <AnimatePresence mode="wait">
+   629→                  {urlResult && (
+   630→                    <motion.div
+   631→                      key="url-result"
+   632→                      initial={{ opacity: 0, y: 20 }}
+   633→                      animate={{ opacity: 1, y: 0 }}
+   634→                      exit={{ opacity: 0, y: -20 }}
+   635→                      transition={{ duration: 0.5 }}
+   636→                      className="space-y-6 pt-4"
+   637→                    >
+   638→                      <div className="neon-line" />
+   639→
+   640→                      {/* Risk Gauge */}
+   641→                      <RiskGauge score={urlResult.riskScore} icon={getRiskIcon(urlResult.riskScore)} />
+   642→
+   643→                      {/* Risk Level Badge */}
+   644→                      <div className="text-center">
+   645→                        <Badge
+   646→                          className={`text-sm px-4 py-1.5 ${getRiskGlowClass(urlResult.riskScore)}`}
+   647→                          style={{
+   648→                            backgroundColor: `${getRiskColor(urlResult.riskScore)}20`,
+   649→                            color: getRiskColor(urlResult.riskScore),
+   650→                            borderColor: `${getRiskColor(urlResult.riskScore)}40`,
+   651→                          }}
+   652→                        >
+   653→                          {urlResult.riskLevel}
+   654→                        </Badge>
+   655→                      </div>
+   656→
+   657→                      {/* Risk Bar */}
+   658→                      <div className="space-y-2">
+   659→                        <div className="flex justify-between text-xs text-muted-foreground">
+   660→                          <span>Risk Level</span>
+   661→                          <span>{urlResult.riskScore}/100</span>
+   662→                        </div>
+   663→                        <div className="h-3 rounded-full bg-white/5 overflow-hidden">
+   664→                          <motion.div
+   665→                            className="h-full rounded-full"
+   666→                            style={{
+   667→                              background: `linear-gradient(90deg, ${getRiskColor(urlResult.riskScore)}80, ${getRiskColor(urlResult.riskScore)})`,
+   668→                              boxShadow: `0 0 12px ${getRiskColor(urlResult.riskScore)}60`,
+   669→                            }}
+   670→                            initial={{ width: 0 }}
+   671→                            animate={{ width: `${urlResult.riskScore}%` }}
+   672→                            transition={{ duration: 1, ease: 'easeOut' }}
+   673→                          />
+   674→                        </div>
+   675→                      </div>
+   676→
+   677→                      {/* Findings */}
+   678→                      <div className="space-y-3">
+   679→                        <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+   680→                          <ChevronRight className="w-4 h-4 text-cyan" />
+   681→                          Analysis Findings
+   682→                        </h3>
+   683→                        <ul className="space-y-2">
+   684→                          {urlResult.findings.map((finding, i) => (
+   685→                            <motion.li
+   686→                              key={i}
+   687→                              initial={{ opacity: 0, x: -10 }}
+   688→                              animate={{ opacity: 1, x: 0 }}
+   689→                              transition={{ delay: i * 0.15 }}
+   690→                              className="flex items-start gap-2 text-sm text-muted-foreground"
+   691→                            >
+   692→                              <AlertTriangle
+   693→                                className="w-4 h-4 mt-0.5 shrink-0"
+   694→                                style={{ color: getRiskColor(urlResult.riskScore) }}
+   695→                              />
+   696→                              {finding}
+   697→                            </motion.li>
+   698→                          ))}
+   699→                        </ul>
+   700→                      </div>
+   701→
+   702→                      {/* Details */}
+   703→                      <div className="glass rounded-lg p-4">
+   704→                        <p className="text-sm text-muted-foreground leading-relaxed">
+   705→                          {urlResult.details}
+   706→                        </p>
+   707→                      </div>
+   708→                    </motion.div>
+   709→                  )}
+   710→                </AnimatePresence>
+   711→              </CardContent>
+   712→            </Card>
+   713→          </motion.div>
+   714→        </TabsContent>
+   715→      </Tabs>
+   716→    </section>
+   717→  )
+   718→}
+   719→

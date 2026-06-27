@@ -7,6 +7,8 @@ import { useAppStore, type PageId } from '@/store/app-store'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { CommandPalette } from '@/components/command-palette'
+import { ThemeToggle } from '@/components/theme-toggle'
 
 interface NavLink {
   id: PageId
@@ -19,6 +21,8 @@ const navLinks: NavLink[] = [
   { id: 'phishing', label: 'Phishing Detector' },
   { id: 'password', label: 'Password Checker' },
   { id: 'quiz', label: 'Quiz' },
+  { id: 'tools', label: 'Security Tools' },
+  { id: 'threatmap', label: 'Threat Map' },
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'assistant', label: 'AI Assistant' },
   { id: 'about', label: 'About' },
@@ -102,6 +106,12 @@ export function Navbar() {
             ))}
           </div>
 
+          {/* Command Palette (Desktop) */}
+          <CommandPalette />
+
+          {/* Theme Toggle */}
+          <ThemeToggle />
+
           {/* Mobile Menu Button */}
           <div className="lg:hidden">
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -142,6 +152,10 @@ export function Navbar() {
                 </div>
                 <div className="mt-auto px-4 pb-4">
                   <div className="neon-line w-full mb-4" />
+                  <div className="flex items-center justify-between mb-3 px-2">
+                    <span className="text-xs uppercase tracking-wider text-muted-foreground">Theme</span>
+                    <ThemeToggle />
+                  </div>
                   <Button
                     onClick={() => handleNavClick('phishing')}
                     className="w-full bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold hover:shadow-lg hover:shadow-cyan/20"
