@@ -21,6 +21,12 @@ import {
   MessageSquare,
   Info,
   Mail,
+  Wrench,
+  Globe2,
+  Newspaper,
+  BookMarked,
+  Target,
+  Settings,
 } from 'lucide-react'
 
 interface CommandEntry {
@@ -34,13 +40,19 @@ interface CommandEntry {
 const commands: CommandEntry[] = [
   { id: 'home', label: 'Home', description: 'Main landing page', icon: Home, keywords: 'home main landing start' },
   { id: 'learn', label: 'Learn', description: 'Cybersecurity learning hub', icon: GraduationCap, keywords: 'learn education topics lessons' },
+  { id: 'glossary', label: 'Glossary', description: 'Security terms encyclopedia', icon: BookMarked, keywords: 'glossary terms definitions encyclopedia' },
   { id: 'phishing', label: 'Phishing Detector', description: 'Analyze emails and URLs for phishing', icon: Search, keywords: 'phishing detector email url analyze' },
   { id: 'password', label: 'Password Checker', description: 'Test password strength', icon: Lock, keywords: 'password strength checker entropy' },
   { id: 'quiz', label: 'Cyber Quiz', description: 'Test your cybersecurity knowledge', icon: Brain, keywords: 'quiz test questions knowledge' },
+  { id: 'tools', label: 'Security Tools', description: 'Breach checker, hash tools, and more', icon: Wrench, keywords: 'tools breach hash generator security utility' },
+  { id: 'threatmap', label: 'Threat Map', description: 'Live global threat radar', icon: Globe2, keywords: 'threat map radar attacks live global' },
+  { id: 'simulator', label: 'Threat Simulator', description: 'Interactive attack scenarios', icon: Target, keywords: 'simulator scenario attack defense decision' },
+  { id: 'news', label: 'Cyber News', description: 'Threat intelligence feed', icon: Newspaper, keywords: 'news intelligence cve advisory breach' },
   { id: 'dashboard', label: 'Dashboard', description: 'Security dashboard with stats', icon: LayoutDashboard, keywords: 'dashboard stats charts progress' },
   { id: 'assistant', label: 'AI Assistant', description: 'Chat with AI security assistant', icon: MessageSquare, keywords: 'ai assistant chat bot help' },
   { id: 'about', label: 'About', description: 'About ThreatZero platform', icon: Info, keywords: 'about mission vision team' },
   { id: 'contact', label: 'Contact', description: 'Get in touch with us', icon: Mail, keywords: 'contact email support help' },
+  { id: 'settings', label: 'Settings', description: 'Account & preferences', icon: Settings, keywords: 'settings preferences profile theme notifications' },
 ]
 
 export function CommandPalette() {

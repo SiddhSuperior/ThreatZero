@@ -254,12 +254,18 @@ function AchievementCard({ ach }: { ach: Achievement }) {
 
         {/* Tier badge */}
         <span
-          className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide mb-2"
-          style={{
-            background: earned ? `${tierColor}1a` : 'rgba(255,255,255,0.04)',
-            color: earned ? tierColor : '#64748b',
-            border: `1px solid ${earned ? `${tierColor}55` : 'rgba(255,255,255,0.08)'}`,
-          }}
+          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide mb-2 ${
+            earned ? `badge-tier-${ach.tier}` : ''
+          }`}
+          style={
+            earned
+              ? undefined
+              : {
+                  background: 'rgba(255,255,255,0.04)',
+                  color: '#64748b',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                }
+          }
         >
           {ach.tier}
         </span>

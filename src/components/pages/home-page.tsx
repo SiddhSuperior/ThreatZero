@@ -296,6 +296,10 @@ function HeroSection() {
 
   return (
     <section className="relative min-h-[90vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 pt-24 pb-16">
+      {/* Moving grid background */}
+      <div className="absolute inset-0 bg-grid-move opacity-40 pointer-events-none" aria-hidden="true" />
+      {/* Mesh gradient overlay */}
+      <div className="absolute inset-0 bg-mesh-cyber opacity-70 pointer-events-none" aria-hidden="true" />
       {/* Hero glow */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
         <div className="w-[800px] h-[600px] rounded-full bg-cyan/5 blur-[150px]" />
@@ -323,9 +327,9 @@ function HeroSection() {
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.3, ease: 'easeOut' }}
-          className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] mb-6"
+          className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] mb-6 text-balance"
         >
-          <span>Stay One Step Ahead</span>
+          <span className="hero-glitch" data-text="Stay One Step Ahead">Stay One Step Ahead</span>
           <br className="hidden sm:block" />
           <span> of </span>
           <span className="text-gradient-animated">Cyber Threats</span>
@@ -459,7 +463,7 @@ function FeaturesSection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
             Powerful <span className="gradient-text">Security Tools</span>
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
@@ -527,7 +531,7 @@ function StatisticsSection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
             The Threat <span className="gradient-text">Landscape</span>
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
@@ -607,7 +611,7 @@ function WhyThreatZeroSection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
             Why <span className="gradient-text">ThreatZero</span>?
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
@@ -694,7 +698,7 @@ function SecurityChecklistSection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-12"
         >
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
             Your Security <span className="gradient-text">Checklist</span>
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
@@ -781,7 +785,7 @@ function TestimonialsSection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
             What Our <span className="gradient-text">Users Say</span>
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
@@ -855,7 +859,7 @@ function ThreatFeedSection() {
             <Radio className="h-3 w-3 animate-pulse" />
             LIVE THREAT INTELLIGENCE
           </div>
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
             Real-Time <span className="gradient-text">Threat Feed</span>
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
@@ -986,7 +990,7 @@ function SecurityGlossarySection() {
             <BookOpen className="h-3 w-3" />
             KNOWLEDGE BASE
           </div>
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
             Security <span className="gradient-text">Glossary</span>
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
@@ -1108,7 +1112,7 @@ function CTASection() {
               Start Your Security Journey
             </motion.div>
 
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4">
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
               Ready to Strengthen Your{' '}
               <span className="gradient-text">Cybersecurity</span>?
             </h2>
@@ -1183,7 +1187,7 @@ function DemoPreviewSection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
             Try Our <span className="gradient-text">Security Tools</span>
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />

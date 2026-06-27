@@ -18,16 +18,19 @@ interface NavLink {
 const navLinks: NavLink[] = [
   { id: 'home', label: 'Home' },
   { id: 'learn', label: 'Learn' },
+  { id: 'glossary', label: 'Glossary' },
   { id: 'phishing', label: 'Phishing Detector' },
   { id: 'password', label: 'Password Checker' },
   { id: 'quiz', label: 'Quiz' },
   { id: 'tools', label: 'Security Tools' },
   { id: 'threatmap', label: 'Threat Map' },
+  { id: 'simulator', label: 'Simulator' },
   { id: 'news', label: 'News' },
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'assistant', label: 'AI Assistant' },
   { id: 'about', label: 'About' },
   { id: 'contact', label: 'Contact' },
+  { id: 'settings', label: 'Settings' },
 ]
 
 export function Navbar() {
@@ -72,7 +75,7 @@ export function Navbar() {
               <Shield className="h-8 w-8 text-cyan transition-transform duration-300 group-hover:rotate-12" />
               <div className="absolute inset-0 bg-cyan/20 blur-lg rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             </div>
-            <span className="gradient-text text-xl font-bold tracking-tight">
+            <span className="gradient-text text-xl font-bold tracking-tight hover-glow-text-cyan">
               ThreatZero
             </span>
           </motion.button>

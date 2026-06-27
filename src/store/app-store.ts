@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type PageId = 'home' | 'learn' | 'phishing' | 'password' | 'quiz' | 'dashboard' | 'assistant' | 'about' | 'contact' | 'tools' | 'threatmap' | 'news'
+export type PageId = 'home' | 'learn' | 'glossary' | 'phishing' | 'password' | 'quiz' | 'dashboard' | 'assistant' | 'about' | 'contact' | 'tools' | 'threatmap' | 'news' | 'simulator' | 'settings'
 
 interface AppState {
   currentPage: PageId

@@ -744,7 +744,7 @@ function FeaturedStories({
                     FEATURED
                   </Badge>
                 </div>
-                <h3 className="text-base sm:text-lg font-bold text-foreground leading-snug group-hover:text-cyan transition-colors line-clamp-3">
+                <h3 className="text-base sm:text-lg font-bold text-foreground leading-snug group-hover:text-cyan transition-colors line-clamp-3 text-balance">
                   {article.title}
                 </h3>
                 <p className="mt-2 text-sm text-muted-foreground line-clamp-3 flex-1">
@@ -992,7 +992,7 @@ function NewsFeed({
             onChange={handleSearchChange}
             placeholder="Search articles, tags, authors…"
             aria-label="Search news articles"
-            className="pl-9 bg-slate-950/40 border-cyan/10 placeholder:text-muted-foreground/70"
+            className="pl-9 bg-slate-950/40 border-cyan/10 placeholder:text-muted-foreground/70 input-cyber"
           />
         </div>
       </CardHeader>

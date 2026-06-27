@@ -597,7 +597,7 @@ function LiveAttackFeed({ attacks, now }: LiveAttackFeedProps) {
           <Activity className="h-4 w-4 text-cyan" />
           Live Attack Feed
           <Badge variant="outline" className="ml-auto border-cyber-red/30 text-cyber-red bg-cyber-red/5">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-cyber-red mr-1 animate-pulse-glow" />
+            <span className="status-dot status-dot-red mr-1" />
             LIVE
           </Badge>
         </CardTitle>
@@ -607,7 +607,7 @@ function LiveAttackFeed({ attacks, now }: LiveAttackFeedProps) {
       </CardHeader>
       <CardContent className="p-0 flex-1 min-h-0">
         <div
-          className="max-h-[28rem] overflow-y-auto pr-2 py-2"
+          className="max-h-[28rem] overflow-y-auto pr-2 py-2 scrollbar-cyber"
           role="feed"
           aria-label="Live cyber attack feed"
         >
@@ -1044,11 +1044,11 @@ export default function ThreatMapPage() {
                 <Radar className="h-6 w-6 text-cyber-red" />
               </div>
               <Badge variant="outline" className="border-cyber-red/40 text-cyber-red bg-cyber-red/5 px-3 py-1">
-                <span className="inline-block h-2 w-2 rounded-full bg-cyber-red mr-2 animate-pulse-glow" />
+                <span className="status-dot status-dot-red mr-2" />
                 LIVE THREAT INTELLIGENCE
               </Badge>
             </div>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-balance">
               <span className="gradient-text">Global Threat Map</span>
             </h1>
             <p className="mt-3 text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto sm:mx-0">

@@ -54,6 +54,9 @@ interface ProgressState {
   totalQuizzesTaken: number
   bestQuizScore: number
   totalToolsUsed: number
+
+  // Bulk reset — wipes all progress data and re-locks achievements
+  resetAllProgress: () => void
 }
 
 // ─── Initial Achievements ───────────────────────────────────
@@ -296,6 +299,23 @@ export const useProgressStore = create<ProgressState>()(
       totalQuizzesTaken: 0,
       bestQuizScore: 0,
       totalToolsUsed: 0,
+
+      // Bulk reset — wipes all progress data and re-locks achievements
+      resetAllProgress: () => {
+        set((state) => ({
+          quizResults: [],
+          checklistCompleted: {},
+          toolUsage: {},
+          achievements: state.achievements.map((a) => ({ ...a, earnedAt: null })),
+          lastVisitDate: '',
+          currentStreak: 0,
+          longestStreak: 0,
+          totalVisits: 0,
+          totalQuizzesTaken: 0,
+          bestQuizScore: 0,
+          totalToolsUsed: 0,
+        }))
+      },
     }),
     {
       name: 'threatzero-progress',

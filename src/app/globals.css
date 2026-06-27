@@ -813,3 +813,457 @@
   box-shadow: 0 1px 0 rgba(0, 229, 255, 0.1), 0 2px 4px rgba(0, 0, 0, 0.3);
   user-select: none;
 }
+
+/* ─── R5-B Polish: Settings + form utility classes ────────── */
+
+/* Custom cyber switch — slate track, cyan glow when checked, white thumb */
+.switch-cyber {
+  /* track overrides */
+  background: rgba(30, 41, 59, 0.8) !important;
+  border-color: rgba(0, 229, 255, 0.15) !important;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease !important;
+}
+.switch-cyber[data-state='checked'] {
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.85), rgba(6, 182, 212, 0.85)) !important;
+  border-color: rgba(0, 229, 255, 0.55) !important;
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.35), 0 0 24px rgba(0, 229, 255, 0.15);
+}
+.switch-cyber[data-state='unchecked'] {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+/* Thumb — already styled by shadcn; ensure white with subtle shadow on dark bg */
+.switch-cyber [data-slot='switch-thumb'] {
+  background: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0, 229, 255, 0.1);
+}
+
+/* Light theme: dimmer track, no glow on checked */
+.light .switch-cyber {
+  background: rgba(241, 245, 249, 0.9) !important;
+  border-color: rgba(8, 145, 178, 0.2) !important;
+}
+.light .switch-cyber[data-state='checked'] {
+  background: linear-gradient(135deg, rgba(8, 145, 178, 0.85), rgba(6, 182, 212, 0.85)) !important;
+  border-color: rgba(8, 145, 178, 0.55) !important;
+  box-shadow: 0 0 12px rgba(8, 145, 178, 0.3);
+}
+
+/* Custom cyber radio — cyan ring with filled dot when selected */
+.radio-cyber {
+  border-color: rgba(0, 229, 255, 0.4) !important;
+  background: rgba(15, 23, 42, 0.6) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.radio-cyber[data-state='checked'] {
+  border-color: #00E5FF !important;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.4), 0 0 20px rgba(0, 229, 255, 0.15);
+}
+.radio-cyber[data-state='checked'] > [data-slot='radio-group-indicator'] > svg {
+  fill: #00E5FF !important;
+  color: #00E5FF !important;
+  filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.6));
+}
+.light .radio-cyber {
+  border-color: rgba(8, 145, 178, 0.4) !important;
+  background: rgba(255, 255, 255, 0.6) !important;
+}
+.light .radio-cyber[data-state='checked'] {
+  border-color: #0891b2 !important;
+  box-shadow: 0 0 10px rgba(8, 145, 178, 0.35);
+}
+
+/* Cyber-themed input — glass background, cyan focus glow */
+.input-cyber {
+  background: rgba(2, 6, 23, 0.5) !important;
+  border-color: rgba(0, 229, 255, 0.15) !important;
+  color: #e2e8f0 !important;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease !important;
+}
+.input-cyber::placeholder {
+  color: rgba(148, 163, 184, 0.6) !important;
+}
+.input-cyber:hover {
+  border-color: rgba(0, 229, 255, 0.3) !important;
+}
+.input-cyber:focus-visible,
+.input-cyber:focus {
+  border-color: rgba(0, 229, 255, 0.6) !important;
+  box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.15), 0 0 16px rgba(0, 229, 255, 0.2) !important;
+  outline: none !important;
+}
+.light .input-cyber {
+  background: rgba(255, 255, 255, 0.7) !important;
+  border-color: rgba(8, 145, 178, 0.2) !important;
+  color: #0f172a !important;
+}
+.light .input-cyber:focus-visible,
+.light .input-cyber:focus {
+  border-color: rgba(8, 145, 178, 0.6) !important;
+  box-shadow: 0 0 0 2px rgba(8, 145, 178, 0.15), 0 0 16px rgba(8, 145, 178, 0.2) !important;
+}
+
+/* Danger button — red gradient with red glow on hover */
+.danger-button {
+  background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(239, 68, 68, 0.5) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(239, 68, 68, 0.1) !important;
+  transition: box-shadow 0.25s ease, transform 0.25s ease, background 0.25s ease !important;
+}
+.danger-button:hover {
+  background: linear-gradient(135deg, #f87171, #ef4444) !important;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.5), 0 0 32px rgba(239, 68, 68, 0.2), 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+  transform: translateY(-1px);
+}
+.danger-button:active {
+  transform: translateY(0);
+}
+.danger-button:focus-visible {
+  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px rgba(239, 68, 68, 0.6) !important;
+}
+
+/* Green pulsing glow for success states */
+@keyframes success-pulse-anim {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0), 0 0 8px rgba(34, 197, 94, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(34, 197, 94, 0), 0 0 16px rgba(34, 197, 94, 0.5), 0 0 24px rgba(34, 197, 94, 0.2);
+  }
+}
+.success-pulse {
+  animation: success-pulse-anim 2s ease-in-out infinite;
+}
+
+/* Avatar with gradient border and glass background */
+.avatar-gradient {
+  position: relative;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(12px);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.2), 0 0 16px rgba(0, 229, 255, 0.15);
+}
+.avatar-gradient::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  padding: 2px;
+  background: linear-gradient(135deg, #00E5FF, #8B5CF6, #06B6D4);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Active tab styling — cyan bottom border with glow + cyan text */
+.tab-cyber-active {
+  color: #00E5FF !important;
+  border-bottom: 2px solid #00E5FF !important;
+  box-shadow: 0 4px 12px -4px rgba(0, 229, 255, 0.6), inset 0 -1px 0 rgba(0, 229, 255, 0.4);
+  text-shadow: 0 0 8px rgba(0, 229, 255, 0.4);
+}
+.light .tab-cyber-active {
+  color: #0891b2 !important;
+  border-bottom-color: #0891b2 !important;
+  box-shadow: 0 4px 12px -4px rgba(8, 145, 178, 0.6), inset 0 -1px 0 rgba(8, 145, 178, 0.4);
+}
+
+/* Subtle 3D tilt effect on hover */
+.card-hover-tilt {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease, border-color 0.4s ease;
+  transform-style: preserve-3d;
+}
+.card-hover-tilt:hover {
+  transform: perspective(1000px) rotateX(2deg) rotateY(-2deg) translateZ(4px);
+  box-shadow: -8px 8px 24px rgba(0, 0, 0, 0.35), 0 0 16px rgba(0, 229, 255, 0.12);
+}
+
+/* Balanced text wrapping for headings */
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Mesh gradient background — cyan + purple radial gradients blended */
+.bg-mesh-cyber {
+  background-image:
+    radial-gradient(at 20% 20%, rgba(0, 229, 255, 0.12) 0%, transparent 50%),
+    radial-gradient(at 80% 30%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+    radial-gradient(at 60% 80%, rgba(6, 182, 212, 0.08) 0%, transparent 50%),
+    radial-gradient(at 10% 90%, rgba(139, 92, 246, 0.06) 0%, transparent 50%);
+}
+
+/* ─── R6 Polish: Simulator + tier badges + advanced effects ─── */
+
+/* Tier-colored achievement badges — bronze/silver/gold/platinum */
+.badge-tier-bronze {
+  background: linear-gradient(135deg, rgba(205, 127, 50, 0.18), rgba(180, 110, 40, 0.08));
+  border: 1px solid rgba(205, 127, 50, 0.45);
+  color: #f0b27a;
+  box-shadow: 0 0 10px rgba(205, 127, 50, 0.2);
+}
+.badge-tier-silver {
+  background: linear-gradient(135deg, rgba(192, 192, 192, 0.18), rgba(160, 160, 170, 0.08));
+  border: 1px solid rgba(192, 192, 192, 0.45);
+  color: #e0e0e8;
+  box-shadow: 0 0 10px rgba(192, 192, 192, 0.2);
+}
+.badge-tier-gold {
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.18), rgba(220, 180, 0, 0.08));
+  border: 1px solid rgba(255, 215, 0, 0.45);
+  color: #ffd700;
+  box-shadow: 0 0 12px rgba(255, 215, 0, 0.25);
+}
+.badge-tier-platinum {
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.18), rgba(139, 92, 246, 0.12));
+  border: 1px solid rgba(0, 229, 255, 0.5);
+  color: #7ee8ff;
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.3);
+}
+
+/* Terminal scanline overlay — adds horizontal lines for retro CRT effect */
+.terminal-scanline {
+  position: relative;
+}
+.terminal-scanline::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 229, 255, 0.04) 0px,
+    rgba(0, 229, 255, 0.04) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: overlay;
+  border-radius: inherit;
+}
+
+/* Subtle circuit-board pattern background */
+.bg-circuit-board {
+  background-image:
+    linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+    radial-gradient(circle at 30% 40%, rgba(0, 229, 255, 0.05), transparent 40%),
+    radial-gradient(circle at 70% 60%, rgba(139, 92, 246, 0.04), transparent 40%);
+  background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%;
+}
+
+/* Scenario card with accent-aware glow — set --scenario-accent CSS var */
+.scenario-card-glow {
+  position: relative;
+  isolation: isolate;
+}
+.scenario-card-glow::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    var(--scenario-accent, rgba(0, 229, 255, 0.3)) 0%,
+    transparent 50%,
+    var(--scenario-accent, rgba(0, 229, 255, 0.15)) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: -1;
+}
+.scenario-card-glow:hover::before {
+  opacity: 1;
+}
+
+/* Hover-aware text glow for cyan */
+.hover-glow-text-cyan {
+  transition: text-shadow 0.3s ease, color 0.3s ease;
+}
+.hover-glow-text-cyan:hover {
+  text-shadow: 0 0 8px rgba(0, 229, 255, 0.6), 0 0 16px rgba(0, 229, 255, 0.3);
+}
+
+/* Cyber scrollbar for inner scroll containers */
+.scrollbar-cyber {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 229, 255, 0.4) transparent;
+}
+.scrollbar-cyber::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-cyber::-webkit-scrollbar-track {
+  background: rgba(0, 229, 255, 0.05);
+  border-radius: 3px;
+}
+.scrollbar-cyber::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(0, 229, 255, 0.5), rgba(0, 229, 255, 0.3));
+  border-radius: 3px;
+  box-shadow: 0 0 4px rgba(0, 229, 255, 0.4);
+}
+.scrollbar-cyber::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(0, 229, 255, 0.7), rgba(0, 229, 255, 0.5));
+}
+
+/* Animated stat bar — fills from 0 to value with shimmer */
+.stat-bar-pulse {
+  position: relative;
+  overflow: hidden;
+}
+.stat-bar-pulse::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
+  animation: stat-bar-shimmer 2.5s ease-in-out infinite;
+}
+@keyframes stat-bar-shimmer {
+  0% { left: -50%; }
+  50% { left: 100%; }
+  100% { left: 100%; }
+}
+
+/* Glitch text effect — for hero title hover */
+.hero-glitch {
+  position: relative;
+  display: inline-block;
+}
+.hero-glitch::before,
+.hero-glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.hero-glitch:hover::before {
+  opacity: 0.7;
+  color: #00e5ff;
+  animation: hero-glitch-1 0.4s steps(2, end) infinite;
+  clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+}
+.hero-glitch:hover::after {
+  opacity: 0.7;
+  color: #ff00aa;
+  animation: hero-glitch-2 0.4s steps(2, end) infinite;
+  clip-path: polygon(0 55%, 100% 55%, 100% 100%, 0 100%);
+}
+@keyframes hero-glitch-1 {
+  0%, 100% { transform: translate(0); }
+  20% { transform: translate(-2px, 1px); }
+  40% { transform: translate(1px, -1px); }
+  60% { transform: translate(-1px, 0); }
+  80% { transform: translate(2px, 1px); }
+}
+@keyframes hero-glitch-2 {
+  0%, 100% { transform: translate(0); }
+  20% { transform: translate(2px, -1px); }
+  40% { transform: translate(-1px, 1px); }
+  60% { transform: translate(1px, 0); }
+  80% { transform: translate(-2px, -1px); }
+}
+
+/* Pulse ring — expanding circle for "live" indicators */
+.pulse-ring {
+  position: relative;
+}
+.pulse-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  opacity: 0;
+  animation: pulse-ring-anim 1.8s ease-out infinite;
+}
+@keyframes pulse-ring-anim {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* Status dot — tiny pulsing dot for "online" / "live" indicators */
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+  animation: status-dot-pulse 1.6s ease-in-out infinite;
+}
+.status-dot.status-dot-red { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+.status-dot.status-dot-cyan { background: #00e5ff; box-shadow: 0 0 8px rgba(0, 229, 255, 0.6); }
+.status-dot.status-dot-amber { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.6); }
+@keyframes status-dot-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.85); }
+}
+
+/* Smooth reveal for staged content */
+.fade-slide-in {
+  animation: fade-slide-in-anim 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes fade-slide-in-anim {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Code-style inline tag — for terminal labels */
+.code-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 229, 255, 0.08);
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  color: #7ee8ff;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+/* Severity tag — colored variants */
+.severity-critical { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
+.severity-high     { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); color: #fcd34d; }
+.severity-medium   { background: rgba(0, 229, 255, 0.15); border: 1px solid rgba(0, 229, 255, 0.4); color: #7ee8ff; }
+.severity-low      { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+
+/* Focus ring for keyboard navigation — cyan glow */
+.focus-ring-cyan:focus-visible {
+  outline: 2px solid rgba(0, 229, 255, 0.6);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.15);
+}
+
+/* Subtle moving grid background for hero sections */
+.bg-grid-move {
+  background-image:
+    linear-gradient(rgba(0, 229, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+  animation: grid-move 20s linear infinite;
+}
+@keyframes grid-move {
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 40px 40px, 40px 40px; }
+}
+

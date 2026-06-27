@@ -21,6 +21,9 @@ import ContactPage from '@/components/pages/contact-page'
 import SecurityToolsPage from '@/components/pages/security-tools-page'
 import ThreatMapPage from '@/components/pages/threat-map-page'
 import NewsPage from '@/components/pages/news-page'
+import GlossaryPage from '@/components/pages/glossary-page'
+import SimulatorPage from '@/components/pages/simulator-page'
+import SettingsPage from '@/components/pages/settings-page'
 import { Preloader } from '@/components/preloader'
 import { AnimatePresence, motion } from 'framer-motion'
 
@@ -40,6 +43,9 @@ function PageRenderer() {
     tools: <SecurityToolsPage />,
     threatmap: <ThreatMapPage />,
     news: <NewsPage />,
+    glossary: <GlossaryPage />,
+    simulator: <SimulatorPage />,
+    settings: <SettingsPage />,
   }
 
   return (
