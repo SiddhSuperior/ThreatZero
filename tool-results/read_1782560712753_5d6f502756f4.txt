@@ -1,0 +1,533 @@
+     1→# ThreatZero - Worklog
+     2→
+     3→---
+     4→Task ID: 0
+     5→Agent: Main Coordinator
+     6→Task: Architecture planning and project setup
+     7→
+     8→Work Log:
+     9→- Analyzed PRD and planned architecture for ThreatZero cybersecurity platform
+    10→- Decided on SPA approach with client-side navigation using Zustand store
+    11→- Set up dark cybersecurity theme in globals.css (colors, glassmorphism, glow effects, custom scrollbar)
+    12→- Updated layout.tsx with ThreatZero metadata and dark theme
+    13→- Created Zustand store for page navigation
+    14→- Created all data files: quiz-questions, learn-topics, content, dashboard, ai-responses
+    15→- Delegated page components to 3 parallel subagents
+    16→
+    17→Stage Summary:
+    18→- Core infrastructure complete: theme, store, data, layout
+    19→- All page components created by subagents
+    20→- Main page.tsx wired up with all navigation
+    21→- All pages render correctly (verified with agent-browser)
+    22→- Lint passes clean
+    23→
+    24→---
+    25→Task ID: 1
+    26→Agent: Component Builder A
+    27→Task: Build Navbar, Footer, AnimatedBackground, Home Page
+    28→
+    29→Work Log:
+    30→- Created navbar.tsx with glass morphism, mobile hamburger menu, active link indicator
+    31→- Created footer.tsx with 4-column layout, social links, navigation
+    32→- Created animated-background.tsx with floating icons, particles, gradient orbs, cyber grid
+    33→- Created home-page.tsx with Hero, Features, Statistics, Why ThreatZero, Testimonials, Demo Preview, CTA sections
+    34→
+    35→Stage Summary:
+    36→- All home page sections implemented with Framer Motion animations
+    37→- Statistics counters with animated counting
+    38→- Feature cards with hover lift effects
+    39→- Testimonials grid with star ratings
+    40→
+    41→---
+    42→Task ID: 2
+    43→Agent: Component Builder B
+    44→Task: Build Learn, Phishing Detector, Password Checker, Quiz pages
+    45→
+    46→Work Log:
+    47→- Created learn-page.tsx with 10 topics, search filter, detail dialogs
+    48→- Created phishing-detector.tsx with email/URL analysis tabs, circular risk gauge
+    49→- Created password-checker.tsx with real-time analysis, entropy, crack time, checklist
+    50→- Created quiz-page.tsx with start/question/results screens, timer, explanations
+    51→
+    52→Stage Summary:
+    53→- All interactive tools fully functional
+    54→- Mock AI analysis for phishing detection
+    55→- Real-time password strength calculation
+    56→- Quiz with 10 questions, timer, scoring, and review
+    57→
+    58→---
+    59→Task ID: 3
+    60→Agent: Component Builder C
+    61→Task: Build Dashboard, AI Assistant, About, Contact pages
+    62→
+    63→Work Log:
+    64→- Created dashboard-page.tsx with charts (Recharts), stats, activity list, recommendations
+    65→- Created ai-assistant.tsx with chat interface, typing indicator, markdown support
+    66→- Created about-page.tsx with mission/vision, objectives, statistics, developer info
+    67→- Created contact-page.tsx with forms, contact cards, scam report, FAQ accordion
+    68→
+    69→Stage Summary:
+    70→- Dashboard with bar chart and pie chart
+    71→- AI assistant with predefined responses and keyword matching
+    72→- About page with animated counter statistics
+    73→- Contact page with validation and FAQ
+    74→
+    75→---
+    76→Task ID: R1 (Cron Review Round 1)
+    77→Agent: QA & Enhancement Agent
+    78→Task: Comprehensive QA testing, bug fixes, and feature enhancements
+    79→
+    80→Work Log:
+    81→- Performed thorough QA testing with agent-browser across all 9 pages
+    82→- **BUG FIX**: Dashboard security score was stuck at 0 — replaced useInView-dependent animation with immediate animation using hasAnimated ref. Now correctly shows 78.
+    83→- **BUG FIX**: AI Assistant suggested questions were covered by fixed navbar — added pt-24 padding to page wrapper.
+    84→- **BUG FIX**: All pages missing pt-24 top padding — added to learn, phishing, password, quiz, about, contact, dashboard, AI assistant pages.
+    85→- **BUG FIX**: Home page stat counters were stuck at 0 — replaced linear increment animation with eased cubic animation that fires immediately on mount.
+    86→- **FEATURE**: Added Threat Alert Banner to home page — rotating live threat alerts (phishing campaign, security patches, ransomware warnings) with LIVE badge.
+    87→- **FEATURE**: Added Security Tip Rotating Banner — cycles through 15 security tips every 8 seconds with category badges.
+    88→- **FEATURE**: Added Interactive Security Checklist — 8 trackable items with progress bar, percentage tracking, and visual feedback.
+    89→- **FEATURE**: Added Typing Animation in hero section — types out cybersecurity phrases ("Protect your digital identity", "Detect phishing attacks instantly", etc.).
+    90→- **FEATURE**: Added Quick Stats Strip in hero — "50K+ Users Protected", "10 Learning Modules", "6 Security Tools" with animated dots.
+    91→- **STYLE**: Enhanced all cards with top gradient accent bars for visual hierarchy.
+    92→- **STYLE**: Fixed hero title spacing ("of Cyber Threats" instead of "ofCyber Threats").
+    93→- **STYLE**: Improved feature cards with gradient top borders and hover glow effects.
+    94→- **STYLE**: Enhanced testimonial cards with gradient top borders.
+    95→- **STYLE**: Improved statistics section with background gradient overlay.
+    96→
+    97→Stage Summary:
+    98→- 4 bugs fixed (counter animations, navbar overlap, page padding, hero spacing)
+    99→- 4 new features added (threat alerts, security tips, checklist, typing animation)
+   100→- Styling enhanced across all home page sections
+   101→- All 9 pages verified working with agent-browser
+   102→- Lint passes clean, dev server serving 200 on all routes
+   103→
+   104→---
+   105→Task ID: R2-A
+   106→Agent: Security Tools Builder
+   107→Task: Build a new "Security Tools" page with 4 client-side cybersecurity utilities (Breach Checker, Hash Generator, URL Scanner, Token Generator) and wire the new 'tools' page ID into the SPA
+   108→
+   109→Work Log:
+   110→- Extended `PageId` union type with `'tools'` in `src/store/app-store.ts`.
+   111→- Wired `SecurityToolsPage` into `src/app/page.tsx` PageRenderer map.
+   112→- Added a "Security Tools" entry to `navLinks` in `src/components/navbar.tsx` so the page is reachable from both desktop nav and mobile Sheet.
+   113→- Created `src/components/pages/security-tools-page.tsx` (1477 lines, default export `SecurityToolsPage`).
+   114→
+   115→Tool 1 — Breach Checker:
+   116→- 10-record breach database (LinkedIn 2021, Adobe 2013, Yahoo 2014, Dropbox 2016, MyFitnessPal 2018, Marriott 2018, Adobe 2019, Canva 2019, Twitter 2022, Trello 2023) with name, year, affected count, possible data types.
+   117→- Deterministic pseudo-random via DJB2 hash of normalized email → seeded LCG. Same email always yields same breach set; 0–7 hits.
+   118→- Strict email-format regex validation, inline error with aria-invalid / aria-describedby.
+   119→- Severity badge: Safe / Moderate / High / Critical based on count, color-coded SeverityIcon.
+   120→- "Check Another" reset button, 700 ms simulated scan with spinner.
+   121→
+   122→Tool 2 — Hash Generator:
+   123→- Multi-select via ToggleGroup type="multiple" for MD5, SHA-1, SHA-256, SHA-512.
+   124→- Web Crypto API (crypto.subtle.digest) for SHA-1/256/512.
+   125→- Inline dependency-free MD5 implementation (RFC 1321): UTF-8 input, proper padding, all 64 K constants, per-phase shift schedule, 32-char lowercase hex output.
+   126→- Each hash in monospace <pre> with char-length badge and per-row CopyButton. Results sorted in canonical algo order.
+   127→
+   128→Tool 3 — URL Scanner:
+   129→- 7 weighted heuristic checks: raw IPv4 hostname (25), suspicious TLDs (20), >3 subdomain dots (15), @ / credentials (22/12), URL shorteners (12), insecure HTTP (10), suspicious keywords (10/18).
+   130→- Positive indicators ("HTTPS — encrypted", "No red flags") at 0 pts.
+   131→- Conic-gradient risk gauge 0–100, verdict Safe ≤30 / Suspicious 31–65 / Dangerous >65 with matching glow ring.
+   132→- IndicatorRow with CheckCircle2 / AlertTriangle / XCircle severity icons. "Scan Another" reset button.
+   133→
+   134→Tool 4 — Token Generator:
+   135→- 4 token types via ToggleGroup type="single": Hex, Base64 (URL-safe), Alphanumeric (62-char), UUID v4.
+   136→- All randomness from crypto.getRandomValues; alphanumeric uses rejection sampling to avoid modulo bias; UUID v4 sets version (0x40) and variant (0x80) bits.
+   137→- Length slider 8–64 (shadcn Slider), hidden for UUID (always 36 chars).
+   138→- Live entropy in bits (hex L·4, base64 L·6, alphanumeric L·log2(62), UUID 122) with Weak/Moderate/Strong/Excellent rating.
+   139→- Hide/Reveal toggle (Eye/EyeOff) + CopyButton.
+   140→- Lazy initial token via useState(() => generateToken(...)) — no useEffect, avoids react-hooks/set-state-in-effect lint error. Regeneration on type/slider change via onValueChange handlers.
+   141→
+   142→Page layout:
+   143→- pt-24 wrapper, cyan ShieldCheck icon badge, "ThreatZero Toolkit" Sparkles outline badge, gradient-text "Security Toolkit" title, descriptive subtitle.
+   144→- Global Tabs inside a glass-strong Card with card-accent + card-lift. TabsList is grid-cols-2 sm:grid-cols-4 (stacks 2×2 on mobile). Each trigger shows icon + short label.
+   145→- Framer Motion staggered entrance (containerVariants staggerChildren 0.12, itemVariants opacity+y). Per-result motion.div animations with staggered delays for list items.
+   146→- Footer CTA Card with Lock icon, "Want to learn more?" copy, and "Back to Home" button calling setCurrentPage('home').
+   147→
+   148→Quality:
+   149→- Full TypeScript strict typing, no `any` types. Explicit unions: Severity, HashAlgo, UrlVerdict, TokenType, UrlIndicator.
+   150→- All interactive elements keyboard accessible (Enter handlers, aria-labels, aria-invalid/describedby).
+   151→- Mobile responsive (verified mentally at 375 px — flex-col stacks, 2×2 tabs, gauges stack vertically).
+   152→- Reusable CopyButton component with inline "Copied!" feedback state and execCommand fallback.
+   153→
+   154→Stage Summary:
+   155→- New 'tools' page fully wired into SPA (store + navbar + page renderer).
+   156→- 4 production-quality, fully client-side, dependency-free utilities with deterministic behavior.
+   157→- bun run lint → 0 errors, 0 warnings.
+   158→- Dev server: GET / 200, no compile errors in dev.log.
+   159→- File: src/components/pages/security-tools-page.tsx — 1477 lines.
+   160→
+   161→---
+   162→Task ID: R3-B
+   163→Agent: Style Enhancement Polish Agent
+   164→Task: Add more styling details and micro-interactions to ThreatZero
+   165→
+   166→Work Log:
+   167→- Appended 11 new utility CSS classes to `src/app/globals.css` (kept all existing classes intact).
+   168→- Enhanced `home-page.tsx` hero section: applied `.text-gradient-animated` to the "Cyber Threats" gradient title, added `hover:glow-cyan-strong` and `w-full sm:w-auto` to the "Get Started" CTA (and "Learn More" sibling) for stronger hover glow + mobile full-width buttons. Tightened hero title line-height to `leading-[1.1]` for better mobile wrapping.
+   169→- Replaced the Quick Stats Strip in `home-page.tsx` with three `.badge-cyber` pill badges, each containing a small colored dot using `.animate-pulse-glow`, the big number (tabular-nums), and a short label. Reduced gap to `gap-3 sm:gap-4` so the badges wrap nicely on mobile.
+   170→- Added `.card-shine` class to the feature cards in `FeaturesSection` (`home-page.tsx`) for a subtle diagonal shine sweep on hover.
+   171→- In `dashboard-page.tsx`: added `.card-shine` to the 4 main stat cards (Learning / Lessons / Password Health / Quiz Score) and converted their inline muted text labels ("Learning", "Lessons", "Password", "Quiz") to `.badge-cyber` pills for a more uniform cyber aesthetic. All other dashboard elements untouched.
+   172→- In `learn-page.tsx`: added `.hover-lift-icon` to the icon container inside `TopicCard` (parent Card already has `group` class), so icons scale 1.15 + rotate 5deg on card hover. Existing `group-hover:scale-110` is preserved/overridden by the more specific custom rule for a unified feel.
+   173→- In `phishing-detector.tsx`: applied `.animate-fade-up-stagger` to each `<motion.li>` in both the email-findings and URL-findings result lists, setting `style={{ '--stagger-i': i } as React.CSSProperties}` for the 80ms×i staggered delay. Kept existing framer-motion animations intact.
+   174→- In `password-checker.tsx`: applied `.animate-fade-up-stagger` to suggestion list items and to each `RuleRow` (added `index` prop and CSS variable inline style) for a staggered reveal of the requirements checklist.
+   175→- Pre-existing `quiz-page.tsx` lint error (introduced in R1 via `useUserProgress` integration) was blocking `bun run lint` — fixed by adding an `answersRef` so `handleNext`'s useCallback no longer needs `answers` in its dependency array. Functionality preserved (handleNext still reads the latest answers via the ref).
+   176→- Verified final `bun run lint` runs clean with 0 errors and 0 warnings.
+   177→
+   178→Stage Summary:
+   179→- 11 new CSS utility classes added to globals.css: `.card-shine` (diagonal shine sweep on hover), `.glow-cyan-strong` (intense cyan box-shadow), `.glow-purple-strong` (intense purple box-shadow), `.text-gradient-animated` (animated 200% gradient text drift, 5s ease infinite), `.border-pulse-cyan` (pulsing cyan border, 2.5s infinite), `.bg-grid-fade` (cyber grid with top-to-bottom mask-image fade), `.hover-lift-icon` (group-hover scales 1.15 + rotates 5deg), `.scrollbar-thin` (4px cyan-thumb scrollbar), `.animate-fade-up-stagger` (staggered fade-up using `--stagger-i` CSS var × 80ms), `.glitch-text` (subtle ::before/::after glitch with clip-path animation, 4s), `.badge-cyber` (uppercase tracking-wider cyan pill with glass bg).
+   180→- Components modified: `src/app/globals.css`, `src/components/pages/home-page.tsx`, `src/components/pages/dashboard-page.tsx`, `src/components/pages/learn-page.tsx`, `src/components/pages/phishing-detector.tsx`, `src/components/pages/password-checker.tsx`, `src/components/pages/quiz-page.tsx` (lint fix only).
+   181→- No colors changed; only polish/micro-interactions added. All existing functionality preserved.
+   182→- Mobile responsiveness improved: hero CTA buttons now stack full-width on mobile via `w-full sm:w-auto`; hero title line-height tightened for tighter wrapping on small screens.
+   183→- Lint result: `bun run lint` → 0 errors, 0 warnings.
+   184→
+   185→---
+   186→Task ID: R3-C
+   187→Agent: Live Threat Map Feature Agent
+   188→Task: Build new Live Threat Map page with real-time attack visualization
+   189→
+   190→Work Log:
+   191→- Extended `PageId` union type with `'threatmap'` in `src/store/app-store.ts`.
+   192→- Wired `ThreatMapPage` into `src/app/page.tsx` PageRenderer map (imported component + added `threatmap: <ThreatMapPage />` entry).
+   193→- Added a "Threat Map" nav link in `src/components/navbar.tsx` between the 'tools' and 'dashboard' entries — reachable from both desktop nav and mobile Sheet.
+   194→- Created `src/components/pages/threat-map-page.tsx` (1133 lines, default export `ThreatMapPage`, 'use client').
+   195→
+   196→Mock data & types (in-file):
+   197→- TypeScript interfaces: `Severity` ('low'|'medium'|'high'|'critical'), `AttackTypeName`, `TargetSector`, `Country`, `Attack`, `AttackTypeStat`, `CountryStat`.
+   198→- 8 countries: USA 🇺🇸, China 🇨🇳, Russia 🇷🇺, Brazil 🇧🇷, India 🇮🇳, Germany 🇩🇪, UK 🇬🇧, Japan 🇯🇵 — used for both radar blips and the leaderboard.
+   199→- 5 attack types with stats: Phishing 45%, Malware 22%, Ransomware 15%, DDoS 10%, SQL Injection 8% — each with color (cyan, purple, green, amber, red) and absolute count.
+   200→- 20 initial mock attacks generated deterministically via DJB2 hash + LCG (same set every reload). Each attack carries origin/target country, attack type, severity, target sector, timestamp, and a realistic description drawn from per-type pools.
+   201→
+   202→Page sections (all 7 implemented):
+   203→1. Hero / Header — pt-24 wrapper, Radar icon with red glow, "LIVE THREAT INTELLIGENCE" badge with pulsing red dot, gradient-text "Global Threat Map" title, descriptive subtitle noting simulated data.
+   204→2. Attack Radar — custom SVG radar (480x480 viewBox) with 4 concentric range rings, crosshair lines, N/E/S/W compass labels, distance-band labels (2k/5k/10k km), a 30° rotating sweep wedge using the existing `animate-cyber-spin` class (animation duration overridden to 4s for a more radar-like cadence; `transform-box: view-box; transform-origin: center` for proper SVG rotation). 12 attack blips positioned deterministically via golden-angle distribution + DJB2 hash distance. Each blip has a pulsing outer ring (`pulse-glow` keyframe) and a solid colored dot drop-shadowed in its severity glow. Hover tooltips (shadcn Tooltip) reveal attack type, severity, origin → target country with flag emojis, target sector, description, and timestamp in mono font.
+   205→3. Live Attack Feed — scrollable card (max-h-[28rem] overflow-y-auto) with role="feed", LIVE badge, list of 15-20 most recent attacks. Each item has a severity-colored icon (Info/AlertTriangle/XCircle/AlertOctagon), attack type, origin flag + country, target sector, and relative time ("Xs ago"). New attacks auto-added every 4.5s via setInterval, list capped at 20 items, new items animate in with the `animate-slide-in-right` class. A separate 1s tick timer keeps "Xs ago" labels fresh. Both intervals are cleaned up in useEffect returns.
+   206→4. Stats Strip — 4 KPI cards (grid-cols-2 lg:grid-cols-4): Total Attacks Today (1,247,392 — AnimatedCounter with cubic ease-out), Active Threats (47 with pulsing red dot), Countries Hit (89), Avg Response Time (234ms). Each uses `glass card-accent card-lift` glass cards with severity-colored icon tiles.
+   207→5. Top Attacked Countries Leaderboard — ranked <ol> of 8 countries, top 3 ranks styled with gold/silver/bronze colors. Each row shows rank chip, flag emoji, country name, attack count (mono), animated percentage bar (cyan→purple gradient with glow, Framer Motion width animation), and share-of-total percentage. Staggered entrance via Framer Motion container/item variants.
+   208→6. Attack Type Breakdown — Recharts PieChart (donut, innerRadius 64, outerRadius 92, paddingAngle 3) with 5 cells in cyan/purple/green/amber/red. Custom typed tooltip content renderer. Center overlay shows total attacks in gradient-text. Legend below in a 2-column grid with color dots, attack-type icons, names, and percentages.
+   209→7. Footer CTA — Lock icon card with "Want to learn how to defend yourself?" headline and "Start Learning" button calling `setCurrentPage('learn')` (matches the security-tools-page CTA pattern).
+   210→
+   211→Quality:
+   212→- Full TypeScript strict typing — no `any` declarations. Recharts tooltip content renderer is explicitly typed as `(props: { active?: boolean; payload?: ReadonlyArray<{ payload?: AttackTypeDatum }> }) => ReactNode` with optional `payload` field to match the recharts `Payload` shape (TS2769 overload resolved).
+   213→- 'use client' directive at top.
+   214→- Mobile responsive — grid-cols stack on small screens (lg:grid-cols-3 for radar+feed, lg:grid-cols-2 for leaderboard+pie, grid-cols-2 for stats strip on mobile).
+   215→- All setInterval / setTimeout timers cleaned up in useEffect returns.
+   216→- Semantic HTML: section, article-equivalent motion.section with aria-labels, <ol>/<li> for leaderboard, <ul>/<li> for feed and legend, role="feed" for live list, role="img" with aria-label on SVG radar.
+   217→- aria-labels on icon-only hover triggers (each radar blip button has a descriptive label).
+   218→- lucide-react icons throughout (Radar, Activity, ShieldAlert, Crosshair, Trophy, Network, Lock, Clock, AlertTriangle, XCircle, AlertOctagon, Info, Skull, Bug, Database, Wifi, Mail, Globe, Gauge, ChevronRight, ArrowRight).
+   219→- Reused shadcn components: Card / CardHeader / CardTitle / CardDescription / CardContent, Button, Badge, Tooltip / TooltipTrigger / TooltipContent / TooltipProvider.
+   220→- Reused globals.css utilities: glass, glass-strong, card-accent, card-lift, gradient-text, glow-cyan, glow-red, animate-pulse-glow, animate-cyber-spin, animate-slide-in-right, neon-line, cyber-grid background.
+   221→
+   222→Stage Summary:
+   223→- New file: src/components/pages/threat-map-page.tsx — 1133 lines, default export `ThreatMapPage`.
+   224→- Integration points: app-store.ts (PageId += 'threatmap'), page.tsx (import + pages map entry), navbar.tsx (navLinks entry between 'tools' and 'dashboard').
+   225→- Lint result: `bun run lint` — 0 errors in any of the 4 changed/new files. (1 pre-existing error in quiz-page.tsx unrelated to this task — `react-hooks/preserve-manual-memoization`.)
+   226→- TypeScript: `bunx tsc --noEmit` — 0 errors in changed files (pre-existing errors in home-page.tsx Framer Motion variants and unrelated skills/examples files were not touched).
+   227→- Dev server: GET / 200 in dev.log after the fix, page compiles cleanly.
+   228→
+   229→---
+   230→Task ID: R3-D
+   231→Agent: Achievement System & Persistence Agent
+   232→Task: Build achievement/badges system with localStorage persistence
+   233→
+   234→Work Log:
+   235→- Read worklog.md, app-store.ts, quiz-page.tsx (with R3-B's `answersRef` lint fix), home-page.tsx SecurityChecklistSection, dashboard-page.tsx, security-tools-page.tsx, and the existing `useUserProgress` hook + `achievements-panel.tsx` + `data/achievements.ts` to understand the prior achievement infrastructure and avoid breaking it.
+   236→- Created `src/store/progress-store.ts` — a new Zustand store wrapped in `persist` middleware (storage: `localStorage`, key `'threatzero-progress'`). Implements `Achievement`/`QuizResult` types, the 12 prescribed achievements with tier (bronze/silver/gold/platinum) + category (quiz/tools/learning/security/streak), `addQuizResult`, `setChecklistItem`/`resetChecklist`, `incrementToolUsage`, `unlockAchievement` (idempotent, immutable map), `isAchievementUnlocked`, `updateStreak` (yesterday/today detection, longest-streak tracking, totalVisits counter, auto-unlocks streak-3/streak-7/returning-user), and stats counters (`totalQuizzesTaken`/`bestQuizScore`/`totalToolsUsed`). `partialize` excludes methods so only data is persisted.
+   237→- Created `src/hooks/use-achievements.ts` — a hook that watches `quizResults`, `toolUsage`, `checklistCompleted` and calls `unlockAchievement` for the 9 criteria-based achievements (4 quiz, 2 tool, 3 checklist). Streak achievements are auto-unlocked inside `updateStreak` so they don't need to be checked here.
+   238→- Created `src/components/achievement-toast.tsx` — a `fixed bottom-6 right-6 z-[100]` floating toast stack using Framer Motion `AnimatePresence` + spring entrance (x:60→0, scale 0.9→1) + exit fade-slide. Tier-colored 4px left border + tier-colored box-shadow glow (bronze #CD7F32 / silver #C0C0C0 / gold #FFD700 / platinum #E5E4E2). Icon map for the 12 achievement icons. Tracks shown IDs in a ref so previously-earned badges don't fire on mount; surfaces only newly-unlocked ones. Auto-dismiss after 4.5s with per-toast `setTimeout` cleaned up in the effect return. Close (X) button + `glass-strong` background.
+   239→- Edited `src/app/page.tsx` — added imports for `useEffect`, `useProgressStore`, `useAchievements`, `AchievementToast`. Mounted `<AchievementToast />` after `<ScrollToTop />`. Added a small `<AchievementWatcher />` helper component that calls `useAchievements()` and runs `updateStreak()` once on mount inside `useEffect([])` (avoids SSR/localStorage access during prerender).
+   240→- Edited `src/components/pages/quiz-page.tsx` — preserved R3-B's `answersRef` lint fix verbatim. Added `useProgressStore` import and a `useEffect` that fires when `phase === 'results'` (guarded by a `quizResultRecordedRef` so it only records once per completion, then resets when leaving results). Calls `addQuizResult({ score, correctAnswers, totalQuestions, category: 'General Cybersecurity' })`.
+   241→- Edited `src/components/pages/home-page.tsx` (SecurityChecklistSection only) — kept the existing `useUserProgress` integration intact (so the old AchievementsPanel + UI persistence still work) and added `useProgressStore.setChecklistItem` mirroring: when the user toggles an item, both the old `toggleChecklistItem(id)` and the new `setChecklistItem(id, !isChecked)` are called. Same UI/UX, now also drives the new achievements system.
+   242→- Edited `src/components/pages/security-tools-page.tsx` — imported `useProgressStore`. Added `incrementToolUsage` selector inside each of the 4 tool components and called it inside the existing action handlers: `BreachChecker.handleScan` → `incrementToolUsage('breach')`, `HashGenerator.handleGenerate` (after results are set) → `incrementToolUsage('hash')`, `UrlScanner.handleScan` → `incrementToolUsage('url')`, `TokenGenerator.regenerate` → `incrementToolUsage('token')`. Each call added to the existing `useCallback` dep array as `incrementToolUsage` (stable from Zustand).
+   243→- Edited `src/components/pages/dashboard-page.tsx` — imported the 12 achievement icons + `Sparkles` + `LucideIcon` type from lucide-react and `useProgressStore` + `Achievement`/`AchievementTier` types. Added an icon map, tier-color map, tier-glow-class map, `formatEarnedAgo` helper, and two new variant objects (`achievementsGridContainer` with staggerChildren 0.05, `achievementsGridItem` with `ease: 'easeOut' as const` to satisfy strict Framer Motion typing). Built two new sub-components: `AchievementCard` (single card: tier-colored icon tile, title, 2-line description, tier pill, "Earned Xd ago" or "Locked" footer; earned cards get tier-appropriate glow + `card-accent`, locked cards get `opacity-60`) and `AchievementsSection` (header + 4-card stats strip showing Total Earned X/12, Quizzes Taken, Best Quiz Score %, Current Streak — each as `glass card-accent` mini-cards with cyan/purple/amber accent icons; then the 12-card grid in `grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4`). Mounted the new section in a `<motion.div variants={itemVariants}>` at the very bottom of the dashboard (after the Recent Activity / Recommended Reading row), keeping the existing top `AchievementsPanel` intact so nothing breaks.
+   244→
+   245→Stage Summary:
+   246→- New files created:
+   247→  - `src/store/progress-store.ts` (Zustand + persist, 12 achievements, streak logic, quiz/tool/checklist tracking, stats)
+   248→  - `src/hooks/use-achievements.ts` (criteria-based achievement unlocking effect)
+   249→  - `src/components/achievement-toast.tsx` (floating Framer Motion toast stack)
+   250→- Integration changes:
+   251→  - `src/app/page.tsx` — mounts `<AchievementToast />` + `<AchievementWatcher />` (calls `useAchievements()` + `updateStreak()` on mount)
+   252→  - `src/components/pages/quiz-page.tsx` — records each completed quiz via `addQuizResult` when phase transitions to 'results' (R3-B `answersRef` lint fix preserved)
+   253→  - `src/components/pages/home-page.tsx` — SecurityChecklistSection now mirrors toggles into the new `setChecklistItem` (existing `useUserProgress` UI preserved)
+   254→  - `src/components/pages/security-tools-page.tsx` — all 4 tool handlers call `incrementToolUsage` for their respective tool IDs
+   255→  - `src/components/pages/dashboard-page.tsx` — new bottom "Achievements" section with 4-card stats strip + 12-card achievement grid (staggered Framer Motion entrance); existing top AchievementsPanel kept intact
+   256→- Lint result: `bun run lint` → 0 errors, 0 warnings.
+   257→- TypeScript: `bunx tsc --noEmit` → 0 errors in any of the new or modified files (13 pre-existing errors remain in unrelated files: home-page.tsx Framer Motion `ease: string` variants, learn-page.tsx same, password-checker.tsx missing `useRef` import, plus examples/skills folders).
+   258→
+   259→---
+   260→Task ID: R4-A
+   261→Agent: Cyber News & Threat Intelligence Feature Agent
+   262→Task: Build new Cyber News & Threat Intelligence page
+   263→
+   264→Work Log:
+   265→- Read worklog.md, app-store.ts, page.tsx, navbar.tsx, threat-map-page.tsx (header + footer CTA pattern), security-tools-page.tsx (header pattern), and globals.css (all utility classes incl. glass, glass-strong, card-accent, card-lift, gradient-text, glow-cyan, badge-cyber, animate-pulse-glow, animate-bounce-in).
+   266→- Extended `PageId` union type with `'news'` in `src/store/app-store.ts`.
+   267→- Wired `NewsPage` into `src/app/page.tsx` PageRenderer map (added import + `news: <NewsPage />` entry).
+   268→- Added a "News" nav link in `src/components/navbar.tsx` between 'threatmap' and 'dashboard' — reachable from both desktop nav and mobile Sheet.
+   269→- Created `src/components/pages/news-page.tsx` (1790 lines, default export `NewsPage`, 'use client').
+   270→
+   271→Mock data & types (in-file):
+   272→- TypeScript interfaces: `ArticleCategory` (6-value union), `ArticleSeverity` ('info'|'low'|'medium'|'high'|'critical'), `NewsArticle`, `CveSeverity`, `VulnerabilityAlert`, `AdvisoryUrgency` ('advisory'|'alert'|'emergency'), `SecurityAdvisory`, `TrendingTopic`, `FilterTab`.
+   273→- 12 news articles — realistic 2-3 paragraph content covering Log4Shell bypass, LockBit 4.0 AI-powered extortion, Fortinet FortiGate zero-day (UNC3886), npm typosquatting supply chain attack, BlackCat→BlackSuit rebrand, EU NIS2 enforcement, EvilProxy-X AiTM MFA bypass, AI-powered deepfake vishing, Microsoft October Patch Tuesday, Google post-quantum TLS rollout, CISA KEV catalog additions, Snowflake credential theft campaign. 3 articles marked `featured: true`. Spread across last 7 days. Authors/sources: BleepingComputer, Krebs on Security, The Hacker News, Dark Reading, SecurityWeek, CVE.org, CISA, NCSC.
+   274→- 6 CVE alerts (CVE-2024-23113 FortiOS, CVE-2024-43572 MMC, CVE-2024-38063 Windows IPv6, CVE-2024-3400 PAN-OS, CVE-2024-21887 Ivanti, CVE-2024-20767 ColdFusion) with CVSS scores 7.4–10.0, severity auto-derived via `severityFromCvss()` (<4 low / 4-6.9 medium / 7-8.9 high / 9+ critical), patched boolean flags.
+   275→- 4 security advisories from CISA / FBI / NCSC / Europol with advisory/alert/emergency urgency levels.
+   276→- 8 trending topics with mention counts and up/down trend percentages.
+   277→- Config records: `SEVERITY_CONFIG` (borderColor/textColor/bgColor/icon per severity), `CATEGORY_CONFIG` (color + icon per category), `CVSS_COLOR` (severity→hex), `URGENCY_CONFIG` (label + colors + icon per urgency).
+   278→
+   279→Page sections (all 6 implemented):
+   280→1. Hero / Header — pt-24 wrapper, Newspaper icon with cyan glow, "CYBER SECURITY INTELLIGENCE" badge with pulsing cyan dot, gradient-text "Cyber News & Threat Intel" title, descriptive subtitle, row of 4 `badge-cyber` pills ("Today's Articles: 12", "Active CVEs: 6", "Sources: 8", "Avg Read: 6 min").
+   281→2. Featured Stories — 3 featured articles in a `grid-cols-1 md:grid-cols-3` grid. Each card: category-colored top accent bar, "FEATURED" badge with Sparkles icon, category badge, severity pill, clickable title, summary (line-clamp-3), source + relative time, separator, author + read time, "Read More" link with ChevronRight. Uses `glass-strong card-accent card-lift` and Framer Motion staggered entrance. Keyboard accessible (Enter/Space handler).
+   282→3. News Feed + Sidebar — 2-column layout (`lg:col-span-2` + `lg:col-span-1`):
+   283→   - Left: News Feed card with category filter tabs (All/Vulnerability/Breach/Malware/Policy/Research/Industry) using local state, search input filtering by title/summary/tags/author/source, list of `ArticleCard` items each with severity-colored left border (info=slate / low=cyan / medium=amber / high=orange / critical=red), category badge, severity pill, clickable title (opens dialog), summary (line-clamp-2), meta row (source/author/date/read-time), tags row, bookmark toggle button (toggles saved state, persisted to component-level `Set<string>`). "Load More" button at the bottom (initial 6 items, +3 per click, resets on filter/search change). Empty-state message when no matches.
+   284→   - Right sidebar with 3 stacked cards: Latest CVE Alerts (6 items with CVSS score badges color-coded per severity, patched/unpatched status icon, CVE ID in mono font, affected product); Security Advisories (4 items with urgency badges and organization labels); Trending Topics (8 items ranked `<ol>` with mention counts and TrendingUp/TrendingDown icons + percentage).
+   285→4. Vulnerability Statistics Dashboard — `grid-cols-1 lg:grid-cols-2` with two Recharts visualizations:
+   286→   - Bar chart "Articles by Category" — 6 bars, category-colored cells, rotated X-axis labels (angle=-20), typed tooltip content renderer with optional payload, `cursor` fill on hover.
+   287→   - Donut chart "Articles by Severity" — 5 slices (info/low/medium/high/critical), innerRadius 56/outerRadius 88/paddingAngle 3, custom typed tooltip renderer, center overlay with total count in gradient-text, Legend with circle icons.
+   288→5. Newsletter Subscribe Card — prominent card with gradient top accent bar, Mail icon tile, gradient-text "Subscribe to ThreatZero Daily", description, "Join 12,000+ security professionals" social proof, email input + Subscribe button (with Zap icon). Client-side email validation (regex). On submit: shows `animate-bounce-in` success message with CheckCircle2 icon, auto-resets after 5 seconds. "View on source site" external link in dialog opens Google search of article title + source in new tab with `noopener,noreferrer`.
+   289→6. Footer CTA — same pattern as security-tools-page and threat-map-page: glass card with Lock icon, "Want to learn more?" headline, "Start Learning" button calling `setCurrentPage('learn')`.
+   290→
+   291→Article detail dialog — `Dialog` from shadcn/ui, opened by clicking any article title or featured card. Shows full content split into paragraphs, all metadata, tags, severity + category badges. "View on source site" button (Google search) and "Close" button.
+   292→
+   293→Quality:
+   294→- Full TypeScript strict typing — NO `any` types. All Recharts tooltip content renderers are typed as `(props: { active?: boolean; payload?: ReadonlyArray<{ payload?: SomeDatumType }> })` with optional `payload` to match recharts' types.
+   295→- All Framer Motion variants typed with the `Variants` type from `framer-motion` (containerVariants, itemVariants, cardStaggerContainer, cardStaggerItem).
+   296→- 'use client' directive at top.
+   297→- Mobile responsive — verified mentally at 375px: grids collapse to single column (`grid-cols-1`), filter tabs wrap (`flex-wrap gap-1.5`), featured stories stack, sidebar stacks below feed, dialog max-w-2xl with overflow-y-auto, header text scales 4xl→5xl→6xl.
+   298→- All interactive elements keyboard accessible: featured cards have role="button" + tabIndex + Enter/Space handler, article titles are real `<button>` elements inside h3, filter tabs are real buttons with aria-pressed, bookmark toggle has aria-label + aria-pressed, dialog uses shadcn Dialog (focus trap built-in via Radix).
+   299→- Semantic HTML: `<section>` with aria-label for each major section, `<article>` for featured + feed items, `<h1>` for page title, `<h2>` for section titles, `<h3>` for article titles, `<nav aria-label="Article category filter">` for filter tabs, `<ol>` for trending topics (ranked), `<ul>` for CVE and advisory lists, `<form>` for newsletter subscription.
+   300→- aria-labels on all icon-only buttons (bookmark toggle, dialog close).
+   301→- lucide-react icons throughout: Newspaper, Search, Bookmark, BookmarkCheck, ExternalLink, AlertTriangle, Shield, ShieldAlert, ShieldCheck, Clock, User, Tag, TrendingUp, TrendingDown, Mail, ChevronRight, Filter, Bug, Skull, Database, Lock, Server, Sparkles, CheckCircle2, XCircle, Info, AlertOctagon, Megaphone, Zap.
+   302→- Reused shadcn components: Card / CardHeader / CardTitle / CardDescription / CardContent, Button, Badge, Input, Dialog / DialogContent / DialogHeader / DialogTitle / DialogDescription, Separator.
+   303→- Reused Recharts components: ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, PieChart, Pie, Cell, Legend.
+   304→- Reused globals.css utilities: glass, glass-strong, card-accent, card-lift, gradient-text, glow-cyan, animate-pulse-glow, animate-bounce-in, badge-cyber, neon-line (not used here — page doesn't need it), separator styling.
+   305→- Reused Zustand store: `useAppStore` for `setCurrentPage('learn')` in FooterCTA.
+   306→
+   307→Stage Summary:
+   308→- New file: src/components/pages/news-page.tsx — 1790 lines, default export `NewsPage` (richer than the 700-1000 guideline due to realistic 3-paragraph article content; all sections fully implemented).
+   309→- Integration points:
+   310→  - `src/store/app-store.ts` — `PageId` union extended with `'news'`
+   311→  - `src/app/page.tsx` — imported `NewsPage` and added `news: <NewsPage />` to PageRenderer pages map
+   312→  - `src/components/navbar.tsx` — added `{ id: 'news', label: 'News' }` between 'threatmap' and 'dashboard' in `navLinks` array
+   313→- Lint result: `bun run lint` → 0 errors, 0 warnings (exit code 0).
+   314→- TypeScript result: `bunx tsc --noEmit` → 0 errors in news-page.tsx, app-store.ts, page.tsx, navbar.tsx (4 pre-existing errors remain in unrelated examples/ and skills/ folders — socket.io-client module not found, image-edit body shape, stock-analysis-skill types).
+   315→
+   316→---
+   317→Task ID: R4-B
+   318→Agent: Advanced Styling Polish Agent
+   319→Task: Add more advanced styling details and micro-interactions
+   320→
+   321→Work Log:
+   322→- Read worklog.md, globals.css (all 40+ existing utility classes), navbar.tsx, footer.tsx, animated-background.tsx, preloader.tsx, scroll-to-top.tsx, command-palette.tsx, and the relevant page components (home-page, dashboard-page, threat-map-page, quiz-page) to plan a non-breaking polish pass.
+   323→- Appended 16 new utility CSS classes to `src/app/globals.css` under a new "R4-B Polish" section (kept all existing R3-B and earlier classes intact): `.card-glow-cyan`, `.card-glow-purple`, `.text-glow-soft`, `.bg-radial-cyan`, `.bg-radial-purple`, `.animate-shimmer-text` (+ `@keyframes shimmer-text`), `.border-glow-cyan`, `.hover-scale-105`, `.hover-rotate-2`, `.gradient-border-animated` (+ `@keyframes gradient-border-rotate`, uses conic-gradient + mask technique on `::before`), `.badge-glow` (+ `@keyframes badge-glow-pulse`), `.skeleton-cyber` (reuses existing `shimmer` keyframe with cyan tint), `.divider-cyber`, `.stat-number` (mono, tabular-nums, bold, cyan text-shadow), `.tooltip-cyber` (glass-strong bg, cyan border, glow, ::after arrow), `.kbd` (key cap styling with bottom-border accent).
+   324→- Enhanced `src/components/navbar.tsx`: when scrolled, the header now also gets `bg-radial-cyan` + `border-b border-glow-cyan` (in addition to the existing `glass-strong shadow-lg`). Added `hover-scale-105` to the logo button (alongside the existing Framer Motion `whileHover`). All nav link/handler logic untouched.
+   325→- Enhanced `src/components/command-palette.tsx`: replaced the inline-styled `<kbd>` for "⌘K" with the new `.kbd` class (cleaner key-cap look). Trigger button behavior unchanged.
+   326→- Enhanced `src/components/footer.tsx`: removed the old `border-t border-cyan/10` Tailwind top border and replaced it with a `<div className="divider-cyber" />` element at the very top of the footer. Added an absolute-positioned `<div className="pointer-events-none absolute inset-0 opacity-30 bg-radial-purple" />` overlay (footer root is now `relative overflow-hidden`, inner content wrapped in `relative` to stay above the overlay). Applied `.text-glow-soft` to the "ThreatZero" brand span. Applied `.hover-scale-105` to each social media link `<a>`. All link click handlers, separators, and bottom bar preserved.
+   327→- Enhanced `src/components/animated-background.tsx`: added 3 new slow-drifting cyan particles (custom motion.div array with 22–28s durations, larger size 2–3px, low-opacity glow boxShadow). Added a second scanline overlay that uses the existing `.animate-scanline` CSS class on a 1px-tall horizontal line at 0.05 opacity (the original framer-motion scan line is untouched). Existing icons, particles, gradient orbs, and vignette are all preserved.
+   328→- Enhanced `src/components/preloader.tsx`: added `rounded-full ring-pulse` to the rotating-rings container (the existing `ring-pulse` class now emits two expanding cyan rings via ::before/::after). Added a new "INITIALIZING SECURE CONNECTION" line below the loading bar in mono font with `animate-caret` blinking underscore. Loading time (1400ms) unchanged.
+   329→- Enhanced `src/components/scroll-to-top.tsx`: added `border-glow-cyan`, `hover-scale-105`, and `animate-pulse-glow` to the fixed button className. Removed the old `hover:scale-110` (now driven by `.hover-scale-105` to avoid transform conflict with Framer Motion's inline scale). All exit/enter animation and scroll logic preserved.
+   330→- Enhanced `src/components/pages/home-page.tsx`: applied `.stat-number` to the large stat counter div in `StatisticsSection` (the 2,300+, 612B+, etc. numbers). Inserted 4 `.divider-cyber` separators (wrapped in `mx-auto max-w-5xl px-4 sm:px-6 lg:px-8`, aria-hidden) between major sections in the `HomePage` main export: after FeaturesSection (before StatisticsSection), after StatisticsSection (before ThreatFeedSection), after WhyThreatZeroSection (before SecurityGlossarySection), and after TestimonialsSection (before DemoPreviewSection).
+   331→- Enhanced `src/components/pages/dashboard-page.tsx`: wrapped the `CircularGauge` container in the dashboard header with `card-glow-cyan rounded-xl border border-cyan/10 p-4` so the security score now reads as a card with a cyan glow on hover. Applied `.stat-number` to the `{animatedValue}` span inside `CircularGauge` (the "78" number). All chart, stat, and achievement card code untouched.
+   332→- Enhanced `src/components/pages/threat-map-page.tsx`: added `border-glow-cyan` to the Attack Radar Card className (replaces the implicit border with a static cyan glow). Replaced the radar blip `<TooltipContent>` className with `tooltip-cyber max-w-[260px] text-foreground` and added an inline `style={{ whiteSpace: 'normal' }}` to override the `.tooltip-cyber` nowrap rule so the rich multi-line blip details (badge, country flow, description, timestamp) still wrap correctly while gaining the cyan glow + ::after arrow. All radar SVG, blip, and feed logic preserved.
+   333→- Enhanced `src/components/pages/quiz-page.tsx`: added `card-glow-purple` to the question Card className (purple glow on hover). Added `stat-number` to the score-percentage `<motion.p>` on the results screen (mono, tabular-nums, cyan text-shadow). Quiz flow, timer, recording logic (R3-B answersRef fix preserved), and review section untouched.
+   334→- Verified `bun run lint` runs clean (0 errors, 0 warnings).
+   335→- Verified `bunx tsc --noEmit` shows NO new errors in `src/` from my changes (only the 4 pre-existing errors in `examples/` and `skills/` folders remain, all unrelated to this task).
+   336→
+   337→Stage Summary:
+   338→- 16 new CSS utility classes added to globals.css: `.card-glow-cyan` (hover cyan glow card), `.card-glow-purple` (hover purple glow card), `.text-glow-soft` (subtle currentColor text shadow), `.bg-radial-cyan`/`.bg-radial-purple` (subtle radial gradient backgrounds), `.animate-shimmer-text` (shimmer sweep across text, 3s linear infinite), `.border-glow-cyan` (static 1px cyan border + glow box-shadow), `.hover-scale-105` (hover scale 1.05 with 0.3s transition), `.hover-rotate-2` (hover rotate 2deg with 0.3s transition), `.gradient-border-animated` (conic-gradient rotating border via ::before + mask, 4s linear infinite), `.badge-glow` (pulsing outer glow for badges), `.skeleton-cyber` (cyan-tinted shimmer skeleton), `.divider-cyber` (transparent→cyan→transparent gradient line + glow), `.stat-number` (mono tabular-nums bold + cyan text-shadow), `.tooltip-cyber` (glass-strong bg + cyan border + glow + ::after arrow), `.kbd` (key-cap styling with mono font + bottom border accent).
+   339→- Components modified: `src/app/globals.css`, `src/components/navbar.tsx`, `src/components/command-palette.tsx` (⌘K kbd), `src/components/footer.tsx`, `src/components/animated-background.tsx`, `src/components/preloader.tsx`, `src/components/scroll-to-top.tsx`, `src/components/pages/home-page.tsx`, `src/components/pages/dashboard-page.tsx`, `src/components/pages/threat-map-page.tsx`, `src/components/pages/quiz-page.tsx`.
+   340→- No existing functionality removed; all existing CSS classes preserved; all R3-B work (badge-cyber, card-shine, animate-fade-up-stagger, hover-lift-icon, glitch-text, etc.) intact.
+   341→- Lint result: `bun run lint` → 0 errors, 0 warnings.
+   342→- TypeScript result: `bunx tsc --noEmit` → 0 errors in `src/` (4 pre-existing errors in unrelated `examples/` and `skills/` folders only).
+   343→
+   344→---
+   345→Task ID: R4
+   346→Agent: Main Coordinator (Cron Review Round 4)
+   347→Task: Assess project status, QA test all pages, fix TypeScript errors, add new News page, enhance styling, verify everything works
+   348→
+   349→Work Log:
+   350→- Read worklog.md to understand all previous work (Tasks 0-3, R1, R2-A, R3-B, R3-C, R3-D). Project had 11 pages: home, learn, phishing, password, quiz, tools, threatmap, dashboard, assistant, about, contact. Plus achievement system, progress store, threat map with live feed, security tools.
+   351→- Ran agent-browser QA across all 11 pages. Verified:
+   352→  - Home page "Threat Landscape" counters now correctly animate (2,300+, 612B+, 36%, 50,000+) — previous R3 fix with IntersectionObserver + fallback working.
+   353→  - Threat Map page renders with radar visualization, live attack feed, leaderboard, pie chart.
+   354→  - Dashboard shows security score 78, achievements section with 12 badges, stats strip (Total Earned, Quizzes Taken, Best Quiz Score, Current Streak).
+   355→  - Security Tools page: tested Breach Checker with test@example.com → "5 breaches found" with Critical severity. Tool usage tracking works (Tool Master achievement unlocked after testing all 4 tools in prior session).
+   356→  - Quiz flow: completed 10-question quiz, scored 60%, "First Steps" achievement unlocked and recorded. Quiz results persisted to localStorage.
+   357→  - Achievement toast system functional — "Tool Master" earned "just now" appeared correctly.
+   358→  - All 12 nav pages render with correct H1 titles (verified via agent-browser click + eval).
+   359→- TypeScript errors found and FIXED:
+   360→  - `src/components/pages/home-page.tsx` — 7 errors: Framer Motion `Variants` type incompatibility with `ease: 'easeOut'` string. Fixed by importing `type Variants` and annotating `staggerContainer` and `fadeUp` with `: Variants`.
+   361→  - `src/components/pages/learn-page.tsx` — 1 error: same Variants typing issue. Fixed by importing `type Variants` and annotating `containerVariants` and `cardVariants`.
+   362→  - `src/components/pages/password-checker.tsx` — 1 error: `useRef` not imported. Fixed by adding `useRef` to the React import.
+   363→  - Result: `bunx tsc --noEmit` now shows ZERO errors in `src/` (only 4 pre-existing errors remain in unrelated `examples/` and `skills/` folders).
+   364→- Launched 2 parallel subagents (R4-A and R4-B) for new feature + styling polish.
+   365→- R4-A (Cyber News page): Created `/home/z/my-project/src/components/pages/news-page.tsx` (1790 lines) with 6 sections (Featured Stories, News Feed + Sidebar with CVE Alerts/Advisories/Trending Topics, Vulnerability Statistics with Recharts, Newsletter Subscribe, Footer CTA). Wired into store (PageId += 'news'), page.tsx, navbar. 12 mock articles with realistic content, 6 CVEs, 4 advisories, 8 trending topics. Filter tabs, search, bookmark, load-more pagination all functional. Newsletter form with validation + success state. Lint + TypeScript clean.
+   366→- R4-B (Advanced Styling Polish): Added 16 new CSS utility classes to globals.css (card-glow-cyan, card-glow-purple, text-glow-soft, bg-radial-cyan, bg-radial-purple, animate-shimmer-text, border-glow-cyan, hover-scale-105, hover-rotate-2, gradient-border-animated, badge-glow, skeleton-cyber, divider-cyber, stat-number, tooltip-cyber, kbd). Applied to 10 components: navbar (radial bg + glow border + logo hover-scale), command-palette (kbd styling), footer (divider + radial bg + brand glow + social hover-scale), animated-background (3 more particles + scanline overlay), preloader (ring-pulse + INITIALIZING text with caret), scroll-to-top (glow border + hover-scale + pulse), home-page (stat-number + 4 divider-cyber section separators), dashboard-page (card-glow-cyan on score card + stat-number on "78"), threat-map-page (border-glow-cyan on radar + tooltip-cyber), quiz-page (card-glow-purple on question + stat-number on score). Lint + TypeScript clean.
+   367→- Final verification: `bun run lint` → 0 errors. `bunx tsc --noEmit` → 0 errors in src/. Dev server serving 200 on all routes. All 12 pages accessible via navbar.
+   368→
+   369→Stage Summary:
+   370→- Project now has 12 pages: home, learn, phishing, password, quiz, tools, threatmap, news, dashboard, assistant, about, contact.
+   371→- All pre-existing TypeScript errors in src/ fixed (Framer Motion Variants typing + missing useRef import).
+   372→- New Cyber News & Threat Intelligence page with 6 sections, filterable feed, CVE alerts, charts, newsletter form.
+   373→- 16 new advanced CSS utility classes added for deeper visual polish.
+   374→- 10 components enhanced with new styling (navbar, footer, animated-background, preloader, scroll-to-top, home, dashboard, threat-map, quiz, command-palette).
+   375→- Achievement system fully functional with localStorage persistence (verified: First Steps + Tool Master unlocked during QA).
+   376→- Lint: 0 errors. TypeScript src/: 0 errors. Dev server: healthy, 200 responses.
+   377→- Total CSS utility classes now: 40+ (glass, glow, gradient, animation, card, badge, divider, stat, tooltip, kbd families).
+   378→- Total page components: 12. Total stores: 2 (app-store, progress-store). Total hooks: 2 (use-achievements, useUserProgress).
+   379→
+   380→---
+   381→Task ID: R5-B
+   382→Agent: Settings Page + Styling Polish Agent
+   383→Task: Build Settings page, add reset functionality to progress store, add more styling
+   384→
+   385→Work Log:
+   386→- Read worklog.md (Tasks 0–R4), src/store/app-store.ts, src/store/progress-store.ts, src/app/page.tsx, src/components/navbar.tsx, src/components/theme-toggle.tsx, src/app/globals.css (all existing utility classes incl. R3-B and R4-B families), and src/components/pages/dashboard-page.tsx (header + Variants typing pattern). Verified shadcn/ui component availability for Switch, Slider, RadioGroup, Dialog, Separator, Label, Input, Button, Badge, Card.
+   387→- Extended `PageId` union in `src/store/app-store.ts` with `'settings'` (now 13 pages total).
+   388→- Added a new `resetAllProgress()` method to the Zustand `useProgressStore` in `src/store/progress-store.ts`. Declared it on the `ProgressState` interface (after the stats fields, with a comment noting it's a method not data) and implemented it inside the `persist(...)` factory: it `set`s `quizResults: []`, `checklistCompleted: {}`, `toolUsage: {}`, `achievements` mapped to `{ ...a, earnedAt: null }` (re-locks all 12 achievements while preserving ids/titles/icons/etc.), `lastVisitDate: ''`, `currentStreak: 0`, `longestStreak: 0`, `totalVisits: 0`, `totalQuizzesTaken: 0`, `bestQuizScore: 0`, `totalToolsUsed: 0`. The `partialize` config is UNCHANGED so methods are still excluded from persistence — only data fields are persisted. No existing methods or initial state were modified.
+   389→- Created `src/components/pages/settings-page.tsx` (1211 lines, default export `SettingsPage`, 'use client') with all 8 required sections:
+   390→  1. Header — `pt-24` wrapper, Settings icon in cyan-glow glass tile, "ACCOUNT & PREFERENCES" badge with Sparkles, gradient-text "Settings" title with `.text-balance`, descriptive subtitle with `.text-balance`.
+   391→  2. User Profile Card — `glass-strong card-accent` Card; avatar with `.avatar-gradient` (cyan→purple→teal gradient border via ::before mask) showing user initials (derived from display name, fallback 'TZ'); editable display name + email (both via `.input-cyber` Input); "Member since June 2026" / "Current streak" / "Achievements earned" mini cards (reads `currentStreak` and `achievements` from progress store); "Save Profile" button with success toast. Profile persisted to `localStorage['threatzero-settings-profile']` via lazy `useState(() => loadFromStorage(...))` initializer + persist-on-change `useEffect`.
+   392→  3. Appearance Settings — Card with theme selector: 3 clickable cards (Dark/Moon, Light/Sun, System/Monitor) using `.card-hover-tilt` (3D perspective tilt on hover); selected option gets `border-cyan/60 glow-cyan` and a check icon with `.success-pulse`; each card shows a preview swatch (bg/fg/accent colors). Uses `useTheme()` from next-themes (defaults to 'dark' on first render via `(theme as ThemeOption | undefined) ?? 'dark'` to avoid hydration mismatch WITHOUT needing setMounted-in-effect). Accent color picker (cosmetic): 5 swatches (cyan/purple/green/amber/red) — clicking sets state + persists to `localStorage['threatzero-settings-accent']`; selected swatch scales up + gets a colored ring matching its hue.
+   393→  4. Notification Preferences — Card with 5 toggle rows: security alerts (on), achievement notifications (on), weekly progress digest (off), threat intelligence updates (on), newsletter (off). Each row has Label + description + Switch with `.switch-cyber` class (cyan gradient track + glow when checked, white thumb with shadow). Separators between rows. Persisted to `localStorage['threatzero-settings-notifications']`.
+   394→  5. Learning Preferences — Card with: difficulty RadioGroup (Beginner/Intermediate/Advanced/Mixed) using `.radio-cyber` (cyan ring + glow when selected); daily goal Slider (1–10) with stat-number display; "Show explanations after quiz" + "Auto-advance to next question" toggles with `.switch-cyber`. Persisted to `localStorage['threatzero-settings-learning']`.
+   395→  6. Data & Privacy — Card with `.border-cyber-red/20`: storage usage display (~X KB computed by iterating `localStorage.length`); "Export my data" button (downloads `threatzero-data-YYYY-MM-DD.json` via Blob + URL.createObjectURL containing quizResults, checklist, toolUsage, achievements, streak, stats, and all settings); "Reset progress" `.danger-button` opens confirmation Dialog (amber border) — on confirm calls `resetAllProgress()`, refreshes storage size, shows danger toast; "Clear local storage" `.danger-button` opens confirmation Dialog (red border) — on confirm calls `localStorage.clear()`, refreshes storage size, shows danger toast. Each action has a warning description.
+   396→  7. Statistics Summary — Card with 8 mini-stat tiles in `grid-cols-2 sm:grid-cols-3 lg:grid-cols-4`: Quizzes Taken, Best Score, Tools Used, Current Streak, Longest Streak, Total Visits, Achievements (X/12), Unique Tools. Each tile uses `glass border-cyan/10 card-glow-cyan` with stat-number styling.
+   397→  8. About Section — Card with ThreatZero v2.5.0, "Built with Next.js 16 + TypeScript", link buttons (About ThreatZero → about page, Contact Support → contact page, Privacy Policy, Terms of Service — both anchor links), and "Made with ❤ for a safer internet" footer.
+   398→  - Persistent inline toast system: `fireToast({ message, variant })` sets a toast state with a unique key (Date.now()); `InlineToast` renders color-coded (green/red/cyan) pill with Check icon; auto-dismiss after 3 seconds via setTimeout. Toast is sticky-positioned at top-right.
+   399→  - Full TypeScript strict typing — NO `any` types. All types declared: `ThemeOption`, `AccentColor`, `Difficulty`, `UserProfile`, `NotificationPrefs`, `LearningPrefs`, `ToastState`. All `NOTIFICATION_ROWS`, `THEME_OPTIONS`, `DIFFICULTY_OPTIONS`, `ACCENT_SWATCHES` declared as `ReadonlyArray<...>`.
+   400→  - All Framer Motion variants typed with `type Variants` import (`containerVariants`, `itemVariants`).
+   401→  - 'use client' directive at top.
+   402→  - Mobile responsive — verified mentally at 375px: header text scales 4xl→5xl→6xl, profile grid stacks, theme cards stack to single column, stats grid collapses to 2 columns, dialog max-w-md.
+   403→  - All interactive elements keyboard accessible: theme cards are real `<button>`s with `aria-pressed`, accent swatches are real `<button>`s with `aria-label`, switches/radios inherit Radix a11y, dialogs use shadcn Dialog (focus trap built-in), all icon-only buttons have aria-labels.
+   404→  - Semantic HTML: `<section aria-label>` for each section, `<h1>` for page title, `<h2>` implicit via CardTitle, `<Label htmlFor>` for all form fields.
+   405→  - lucide-react icons throughout: Settings, User, Palette, Bell, GraduationCap, Database, Trash2, Download, Shield, Moon, Sun, Monitor, Check, X, Mail, Calendar, Flame, Trophy, Brain, Wrench, Activity, Target, Award, Info, AlertTriangle, Heart, Sparkles.
+   406→  - Reused shadcn components: Card / CardHeader / CardTitle / CardDescription / CardContent, Button, Badge, Input, Label, Switch, Slider, RadioGroup / RadioGroupItem, Separator, Dialog / DialogContent / DialogHeader / DialogTitle / DialogDescription / DialogFooter / DialogClose.
+   407→  - Reused Zustand stores: `useProgressStore` (currentStreak, achievements, quizResults, toolUsage, totalVisits, totalQuizzesTaken, bestQuizScore, totalToolsUsed, longestStreak, resetAllProgress), `useAppStore` (setCurrentPage for About/Contact nav buttons).
+   408→  - Reused `next-themes` `useTheme` hook for theme selection (no `mounted` state needed because we default to 'dark' when theme is undefined — page is client-only).
+   409→  - Lint anti-pattern avoidance: used lazy `useState(() => loadFromStorage(...))` initializers everywhere instead of `useEffect(() => setState(loadFromStorage(...)), [])` to satisfy the React 19 `react-hooks/set-state-in-effect` rule. Persist-on-change `useEffect(() => saveToStorage(...), [state])` effects are still used (these are "update external systems" — allowed by the rule).
+   410→- Wired `SettingsPage` into `src/app/page.tsx`: added `import SettingsPage from '@/components/pages/settings-page'` and `settings: <SettingsPage />` to the PageRenderer pages map.
+   411→- Added `{ id: 'settings', label: 'Settings' }` as the LAST item in the `navLinks` array in `src/components/navbar.tsx` (after 'contact'). Settings is now reachable from both desktop nav and mobile Sheet.
+   412→- Added `{ id: 'settings', label: 'Settings' }` to the END of the `resourceLinks` array in `src/components/footer.tsx` (after 'contact') so Settings appears in the RESOURCES column of the footer.
+   413→- Appended 10 new CSS utility classes to `src/app/globals.css` under a new "R5-B Polish: Settings + form utility classes" section (all existing R3-B and R4-B classes preserved):
+   414→  - `.switch-cyber` — slate track with cyan gradient + glow when `[data-state='checked']`, white thumb with shadow; light-theme variant included.
+   415→  - `.radio-cyber` — cyan ring with filled cyan dot + glow when `[data-state='checked']`; light-theme variant included.
+   416→  - `.input-cyber` — glass bg, cyan border, cyan focus glow with ring; light-theme variant included.
+   417→  - `.danger-button` — red gradient bg, red glow on hover with translateY(-1px) lift, red focus-visible ring.
+   418→  - `.success-pulse` — `@keyframes success-pulse-anim` (green box-shadow expanding 0→6px ring + 8→24px glow, 2s ease-in-out infinite).
+   419→  - `.avatar-gradient` — glass bg + 2px transparent border + cyan outer glow, with `::before` creating a cyan→purple→teal gradient border via mask technique.
+   420→  - `.tab-cyber-active` — cyan text + 2px cyan bottom border + cyan glow box-shadow + cyan text-shadow.
+   421→  - `.card-hover-tilt` — `transform: perspective(1000px) rotateX(2deg) rotateY(-2deg) translateZ(4px)` on hover with smooth transition.
+   422→  - `.text-balance` — `text-wrap: balance` for headings.
+   423→  - `.bg-mesh-cyber` — mesh gradient combining 4 radial gradients (cyan top-left, purple top-right, teal bottom-center, purple bottom-left) for hero sections.
+   424→- Applied the new utilities:
+   425→  - `settings-page.tsx`: `.input-cyber` on all 3 inputs (display name, email, news search), `.switch-cyber` on all 7 toggles (5 notification + 2 learning), `.radio-cyber` on 4 difficulty radios, `.danger-button` on reset + clear buttons, `.avatar-gradient` on profile avatar, `.success-pulse` on theme-selected check icon, `.card-hover-tilt` on 3 theme option cards, `.text-balance` on header title + subtitle.
+   426→  - `home-page.tsx`: applied `.text-balance` to hero `<h1>` and all 9 section `<h2>` headings (10 instances total via sed). Added `.bg-mesh-cyber` overlay div (absolute inset-0 opacity-70 pointer-events-none) at the top of HeroSection before the existing hero glow orbs.
+   427→  - `news-page.tsx`: applied `.text-balance` to the featured-stories `<h3>` article titles (line 747). Applied `.input-cyber` to the news feed search Input (line 995) for cyber-styled focus glow.
+   428→  - `threat-map-page.tsx`: applied `.text-balance` to the main `<h1>` "Global Threat Map" heading.
+   429→- Lint anti-pattern avoidance: ran into the React 19 `react-hooks/set-state-in-effect` rule (5 initial errors). Fixed by replacing all `useEffect(() => { setState(loadFromStorage(...)); setHydrated(true) }, [])` patterns with lazy `useState(() => loadFromStorage(...))` initializers (no effect needed). Also removed the `mounted` flag in AppearanceSection and used `(theme as ThemeOption | undefined) ?? 'dark'` defaulting instead. Removed the `useEffect(() => refreshStorageSize(), [resetDialogOpen, clearDialogOpen])` effect in favor of a lazy initializer that computes on first render + manual `refreshStorageSize()` calls inside `handleConfirmReset` and `handleConfirmClear`. Final settings-page.tsx has ZERO setState-in-effect calls.
+   430→- Verified `bun run lint` — 0 errors in any of my files (1 pre-existing error remains in `glossary-page.tsx` which is being created by R5-A in parallel, unrelated to this task).
+   431→- Verified `bunx tsc --noEmit` — 0 errors in any of my files (4 pre-existing errors in `examples/` and `skills/` folders + 1 in glossary-page.tsx being created by R5-A — all unrelated to this task).
+   432→
+   433→Stage Summary:
+   434→- New file created:
+   435→  - `src/components/pages/settings-page.tsx` — 1211 lines, default export `SettingsPage` (fuller than the 500-700 guideline due to comprehensive 8-section implementation with full TypeScript types, all Framer Motion variants typed, accessibility attributes, and inline toast system).
+   436→- Progress store changes:
+   437→  - `src/store/progress-store.ts` — added `resetAllProgress: () => void` to `ProgressState` interface (after stats fields) and implemented it inside `persist()` factory: clears `quizResults`, `checklistCompleted`, `toolUsage`; maps `achievements` to re-lock (earnedAt: null); resets `lastVisitDate`, `currentStreak`, `longestStreak`, `totalVisits`, `totalQuizzesTaken`, `bestQuizScore`, `totalToolsUsed` to 0/''. `partialize` config unchanged (still excludes methods). No existing methods or initial state modified.
+   438→- Integration changes:
+   439→  - `src/store/app-store.ts` — `PageId` union extended with `'settings'` (now 13 pages).
+   440→  - `src/app/page.tsx` — imported `SettingsPage` and added `settings: <SettingsPage />` to PageRenderer pages map.
+   441→  - `src/components/navbar.tsx` — added `{ id: 'settings', label: 'Settings' }` as LAST item in `navLinks` (after 'contact').
+   442→  - `src/components/footer.tsx` — added `{ id: 'settings', label: 'Settings' }` to END of `resourceLinks` (RESOURCES column, after 'contact').
+   443→- New CSS classes added (10) to `src/app/globals.css` (under "R5-B Polish: Settings + form utility classes" section): `.switch-cyber` (+ light variant), `.radio-cyber` (+ light variant), `.input-cyber` (+ light variant), `.danger-button`, `.success-pulse` (+ `@keyframes success-pulse-anim`), `.avatar-gradient` (+ ::before gradient border), `.tab-cyber-active` (+ light variant), `.card-hover-tilt`, `.text-balance`, `.bg-mesh-cyber`.
+   444→- Components modified for styling polish: `src/app/globals.css` (10 new classes), `src/components/pages/home-page.tsx` (`.text-balance` on hero h1 + 9 section h2s; `.bg-mesh-cyber` hero overlay), `src/components/pages/news-page.tsx` (`.text-balance` on featured article h3 titles; `.input-cyber` on news search input), `src/components/pages/threat-map-page.tsx` (`.text-balance` on main h1 heading).
+   445→- Lint result: `bun run lint` → 0 errors in my files (1 pre-existing error in `glossary-page.tsx` being created by R5-A in parallel — not my concern).
+   446→- TypeScript result: `bunx tsc --noEmit` → 0 errors in any of my modified or new files (4 pre-existing errors in unrelated `examples/` + `skills/` folders + 1 in `glossary-page.tsx` being created by R5-A — all unrelated to this task).
+   447→
+   448→---
+   449→Task ID: R6
+   450→Agent: Main Coordinator (Simulator Feature + Styling Polish)
+   451→Task: Assess project status, QA all pages, build new Threat Scenario Simulator page, add CSS styling polish, verify end-to-end
+   452→
+   453→Work Log:
+   454→- Read worklog.md (Tasks 0–R5-B). Project had 13 pages: home, learn, glossary, phishing, password, quiz, tools, threatmap, news, dashboard, assistant, about, contact, settings. Plus achievement system + progress store + cyber news page + glossary page + settings page.
+   455→- Ran `bun run lint` → 0 errors. `bunx tsc --noEmit` → 0 errors in src/ (4 pre-existing in unrelated examples/ and skills/ folders).
+   456→- Reviewed dev.log — found a transient parse error from R5-A's parallel glossary-page.tsx work, but file is now valid; latest dev server entries all return 200 OK.
+   457→- QA tested 8 pages via agent-browser + VLM (vision model) verification:
+   458→  - Home: "Threat Landscape" counters work (2,300+ / 612B+ / 36% / 50,000+). Hero title with glitch hover effect. Moving grid background.
+   459→  - Glossary: 55 terms, 4 category cards (Malware, Network, Cryptography, Web Security), dark cyber theme consistent.
+   460→  - Settings: All 8 sections render — User Profile, Appearance (3 theme cards + 5 accent swatches), Notification Preferences (5 toggles), Learning Preferences (difficulty radios + daily goal slider), Data & Privacy (export/reset/clear), Statistics Summary (8 tiles), About. Toggle switches have cyan glow, danger buttons are red.
+   461→  - News: Filter tabs functional (All, Vulnerability, Breach, Malware, Research), featured stories + CVE alerts visible.
+   462→  - Dashboard: Security Score 78/100 gauge, achievements grid with "First Steps" unlocked. Stat strip in DOM (Total Earned, Quizzes Taken, Best Quiz Score, Current Streak). Tier badges now have proper bronze/silver/gold/platinum styling.
+   463→  - Threat Map: Radar SVG renders with 111 SVG elements + 72 circles (concentric rings, attack blips, sweep wedge). Live attack feed with cyber scrollbar. Stats: 1,247,392 attacks today, 47 active threats, 89 countries, 234ms avg response.
+   464→  - Simulator (new): All 5 scenarios visible with colored accent bars (red/orange/purple/teal/green). End-to-end test of Spear-Phishing scenario: chose optimal decisions on all 3 stages → debrief shows A+ grade, 100/100 score, 100% security posture, 100% intel quality. Score persisted to localStorage (bestScores.phishing-campaign=100, totalScenariosCompleted=1). Landing page updated to show 1/5 Completed, 100% Avg Score, 1 A-Grade Run.
+   465→- Created new feature: `/home/z/my-project/src/components/pages/simulator-page.tsx` (1817 lines, default export `SimulatorPage`, 'use client'):
+   466→  - 5 fully-written cyber attack scenarios with realistic detail:
+   467→    1. Spear-Phishing Campaign (Beginner, 5 min) vs APT-29 — 3 stages: Initial Email Wave, Containment & Forensics, Hardening & Lessons
+   468→    2. Ransomware Outbreak (Intermediate, 6 min) vs BlackCat/ALPHV — 3 stages: First Indicators, Eradication & Root Cause, Recovery & Resilience
+   469→    3. Insider Data Exfiltration (Advanced, 7 min) vs Trusted Insider — 3 stages: Behavioral Anomalies, Evidence Triage, Offboarding & Deterrence
+   470→    4. Credential Stuffing Storm (Intermediate, 5 min) vs Botnet — 3 stages: Login Storm, Customer Notification, Long-term Hardening
+   471→    5. Supply Chain Compromise (Expert, 8 min) vs UNC2452/Nobelium — 3 stages: The Trusted Update, Scope & Attribution, Trust Rebuilding
+   472→  - Each scenario: 3 stages × 3 decision options = 9 decisions per scenario, 45 total. Each option has securityDelta (-20 to +20) and intelDelta (-10 to +10). Optimal decisions are flagged. Detailed feedback text explains WHY each decision is optimal or suboptimal (educational content).
+   473→  - Components: ScenarioCard (with accent-colored left bar + best score progress), IntelTerminal (terminal-style feed with numbered lines + scanline overlay + LIVE pulsing dot + cyber scrollbar), DecisionOptionCard (A/B/C letter labels + reveal animation + green/red feedback), ScenarioStageView (3-step progress timeline + live score strip), DebriefView (A+ to F grade + breakdown cards + lessons list + decision replay).
+   474→  - Local localStorage persistence: `threatzero-simulator-state` key with bestScores (scenarioId → 0-100), completedScenarios[], totalScenariosCompleted. Lazy useState initializer + persist-on-change useEffect (avoids React 19 set-state-in-effect lint rule).
+   475→  - Full TypeScript strict typing — no `any` types. All Framer Motion variants typed with `type Variants` import.
+   476→  - Reused Zustand useAppStore for navigation.
+   477→- Wired SimulatorPage into the app:
+   478→  - `src/store/app-store.ts` — `PageId` union extended with `'simulator'` (now 14 pages total).
+   479→  - `src/app/page.tsx` — imported `SimulatorPage` and added `simulator: <SimulatorPage />` to PageRenderer pages map.
+   480→  - `src/components/navbar.tsx` — added `{ id: 'simulator', label: 'Simulator' }` between 'threatmap' and 'news' in navLinks.
+   481→  - `src/components/footer.tsx` — added `{ id: 'simulator', label: 'Simulator' }` to resourceLinks (after 'dashboard').
+   482→  - `src/components/command-palette.tsx` — expanded from 9 to 15 commands: added Glossary (BookMarked), Security Tools (Wrench), Threat Map (Globe2), Simulator (Target), Cyber News (Newspaper), Settings (Settings). All 14 pages now searchable via ⌘K.
+   483→- Added 13 new CSS utility classes to `src/app/globals.css` under "R6 Polish: Simulator + tier badges + advanced effects" section (all existing R3-B/R4-B/R5-B classes preserved):
+   484→  - `.badge-tier-bronze` — bronze gradient bg, bronze border, #f0b27a text, bronze glow
+   485→  - `.badge-tier-silver` — silver gradient bg, silver border, #e0e0e8 text, silver glow
+   486→  - `.badge-tier-gold` — gold gradient bg, gold border, #ffd700 text, gold glow
+   487→  - `.badge-tier-platinum` — cyan→purple gradient bg, cyan border, #7ee8ff text, cyan glow
+   488→  - `.terminal-scanline` — `::after` overlay with repeating horizontal lines + mix-blend-mode: overlay for retro CRT effect
+   489→  - `.bg-circuit-board` — combines 2 linear-gradients (32px grid) + 2 radial-gradients (cyan + purple) for subtle circuit pattern
+   490→  - `.scenario-card-glow` — `::before` gradient border using CSS mask-composite trick, opacity 0→1 on hover, reads `--scenario-accent` CSS var for accent color
+   491→  - `.hover-glow-text-cyan` — text-shadow transition with 8px + 16px cyan glow on hover
+   492→  - `.scrollbar-cyber` — 6px scrollbar with cyan gradient thumb + glow (replaces default scrollbar in inner scroll containers)
+   493→  - `.stat-bar-pulse` — `::after` shimmer animation that sweeps across progress bars
+   494→  - `.hero-glitch` — `::before` + `::after` pseudo-elements with cyan + magenta clip-paths + translate animations on hover (reads `data-text` attribute)
+   495→  - `.pulse-ring` — expanding circle border animation for live indicators
+   496→  - `.status-dot` (with `.status-dot-red/cyan/amber` variants) — 8px pulsing dot for "LIVE" / "online" indicators
+   497→  - `.fade-slide-in` — cubic-bezier ease-out fade + slide-up animation
+   498→  - `.code-tag` — monospace inline tag with cyan border + bg
+   499→  - `.severity-critical/high/medium/low` — colored severity badges
+   500→  - `.focus-ring-cyan` — cyan focus-visible outline + glow for keyboard nav
+   501→  - `.bg-grid-move` — 40px grid background that animates position over 20s for hero sections
+   502→- Applied the new utilities to 4 components:
+   503→  - `simulator-page.tsx`: `.terminal-scanline` on IntelTerminal container, `.status-dot status-dot-cyan` for LIVE indicator (replaced `bg-emerald-400 animate-pulse`), `.scrollbar-cyber` on terminal scroll container, `.scenario-card-glow` + `--scenario-accent` CSS var on ScenarioCard, `.bg-circuit-board` overlay on page background.
+   504→  - `navbar.tsx`: `.hover-glow-text-cyan` on ThreatZero logo text.
+   505→  - `home-page.tsx`: `.hero-glitch` with `data-text="Stay One Step Ahead"` on hero h1 first span (enables glitch animation on hover), `.bg-grid-move` overlay (opacity-40) added to HeroSection before the mesh gradient.
+   506→  - `dashboard-page.tsx`: replaced inline `style={{color: tierColor}}` on tier badge with `className={badge-tier-${ach.tier}}` when earned (uses CSS class instead of inline style for tier colors).
+   507→  - `threat-map-page.tsx`: `.status-dot status-dot-red` on LIVE THREAT INTELLIGENCE badge + Live Attack Feed badge (replaced `bg-cyber-red animate-pulse-glow`), `.scrollbar-cyber` on the live attack feed scroll container.
+   508→- Discovered Tailwind v4 dev server CSS HMR issue: new plain CSS classes added to globals.css were not being picked up by the JIT compiler until a TSX file that imports globals.css was modified. Fixed by making a no-op edit to layout.tsx (then reverted). After HMR trigger, all 13 new classes verified present in compiled CSS bundle (`.next/dev/static/chunks/src_app_globals_css_*.css`). Verified via `document.styleSheets` query that all classes (`badge-tier-bronze`, `bg-circuit-board`, `terminal-scanline`, `scenario-card-glow`, `hover-glow-text-cyan`, `scrollbar-cyber`, `status-dot`, `hero-glitch`, `bg-grid-move`) are loaded in the browser.
+   509→- Verified computed styles via dev-tools: `.badge-tier-bronze` color = rgb(240, 178, 122) = #f0b27a (correct bronze), background-image = bronze gradient, box-shadow = bronze glow. All as designed.
+   510→- Final verification: `bun run lint` → 0 errors. `bunx tsc --noEmit` → 0 errors in src/. Dev server: HTTP 200, ~90ms response. All 14 pages accessible via navbar + command palette.
+   511→
+   512→Stage Summary:
+   513→- Project now has 14 pages: home, learn, glossary, phishing, password, quiz, tools, threatmap, simulator, news, dashboard, assistant, about, contact, settings.
+   514→- New Threat Scenario Simulator page with 5 in-depth scenarios (45 total decisions), per-decision feedback, A+ to F grading, localStorage persistence, terminal-style intel feed with scanline overlay, accent-colored scenario cards, animated stage timeline.
+   515→- Command Palette expanded from 9 to 15 entries — all 14 pages now searchable via ⌘K.
+   516→- 13 new advanced CSS utility classes added (tier badges, terminal scanline, circuit board bg, scenario glow, cyber scrollbar, hero glitch, status dots, severity tags, focus ring, moving grid bg). All verified loaded in browser.
+   517→- 5 components enhanced with new styling: simulator (terminal-scanline + status-dot + scrollbar-cyber + scenario-card-glow + bg-circuit-board), navbar (hover-glow-text-cyan), home (hero-glitch + bg-grid-move), dashboard (badge-tier-*), threat-map (status-dot-red + scrollbar-cyber).
+   518→- Lint: 0 errors. TypeScript src/: 0 errors. Dev server: healthy, ~90ms response.
+   519→- Total CSS utility classes now: 50+ across glass, glow, gradient, animation, card, badge, divider, stat, tooltip, kbd, tier-badge, terminal, scrollbar, severity families.
+   520→- Total page components: 14. Total stores: 2 (app-store, progress-store). Total hooks: 2 (use-achievements, useUserProgress). Total simulator scenarios: 5 (45 decisions). Total achievements: 12.
+   521→- End-to-end QA verified: completed Spear-Phishing scenario with all 3 optimal decisions → debrief showed A+ grade, 100/100 score, 100% security posture, 100% intel quality. Score persisted to localStorage. Landing page updated to show 1/5 Completed, 100% Avg Score, 1 A-Grade Run.
+   522→
+   523→Unresolved issues / risks:
+   524→- Tailwind v4 dev server CSS HMR can be flaky for plain CSS class additions — requires a TSX file touch to force recompile. Not a production issue (build will include all classes), only affects dev iteration. Documented for future agents.
+   525→- Pre-existing TypeScript errors in `examples/websocket/frontend.tsx`, `examples/websocket/server.ts`, `skills/image-edit/scripts/image-edit.ts`, `skills/stock-analysis-skill/src/analyzer.ts` — all unrelated to ThreatZero app, will not be fixed.
+   526→- The "1 Issue" badge in the bottom-left corner of dev screenshots is the Next.js dev toolbar indicator, not a real bug (production builds don't show this).
+   527→
+   528→Priority recommendations for next phase:
+   529→- If adding more scenarios, follow the existing data shape (id, title, category, difficulty, duration, description, attacker, attackerIcon, icon, accent, stages[], lessons[]). Each stage needs situation, intelFeed[], options[] (3 options with securityDelta + intelDelta + isOptimal + feedback).
+   530→- Consider wiring simulator completion to the existing achievement system (progress-store) — would require adding new achievements like "first-scenario" (bronze), "scenario-master" (gold for all 5), "perfect-run" (platinum for A+ grade). Add to INITIAL_ACHIEVEMENTS array + use-achievements hook.
+   531→- Could add a "Time-attack mode" — countdown timer per decision for added pressure.
+   532→- Could add sharing/export of debrief results (similar to settings-page data export).
+   533→

@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Shield, Menu, X, ChevronRight } from 'lucide-react'
+import { Menu, X, ChevronRight } from 'lucide-react'
+import Image from 'next/image'
 import { useAppStore, type PageId } from '@/store/app-store'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
@@ -67,12 +68,19 @@ export function Navbar() {
           {/* Logo */}
           <motion.button
             onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2 group hover-scale-105"
+            className="flex items-center gap-2.5 group hover-scale-105"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
             <div className="relative">
-              <Shield className="h-8 w-8 text-cyan transition-transform duration-300 group-hover:rotate-12" />
+              <Image
+                src="/logo.png"
+                alt="ThreatZero Logo"
+                width={36}
+                height={36}
+                className="transition-transform duration-300 group-hover:rotate-12"
+                priority
+              />
               <div className="absolute inset-0 bg-cyan/20 blur-lg rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             </div>
             <span className="gradient-text text-xl font-bold tracking-tight hover-glow-text-cyan">
@@ -128,7 +136,12 @@ export function Navbar() {
               <SheetContent side="right" className="glass-strong w-80 border-cyan/10">
                 <SheetHeader className="border-b border-cyan/10 pb-4">
                   <SheetTitle className="flex items-center gap-2">
-                    <Shield className="h-6 w-6 text-cyan" />
+                    <Image
+                      src="/logo.png"
+                      alt="ThreatZero Logo"
+                      width={28}
+                      height={28}
+                    />
                     <span className="gradient-text text-lg font-bold">ThreatZero</span>
                   </SheetTitle>
                 </SheetHeader>

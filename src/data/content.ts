@@ -85,10 +85,10 @@ export const statistics: Statistic[] = [
     description: "Of users fall for phishing attacks"
   },
   {
-    label: "Users Protected",
-    value: 50000,
+    label: "Zero-Day Vulnerabilities",
+    value: 1428,
     suffix: "+",
-    description: "Active users learning cybersecurity on ThreatZero"
+    description: "New zero-day vulnerabilities discovered annually"
   }
 ]
 
