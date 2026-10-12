@@ -8,6 +8,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShieldQuestion,
+  ShieldX,
   AlertTriangle,
   Loader2,
   ChevronRight,
@@ -19,6 +20,15 @@ import {
   ServerCrash,
   Lock,
   BarChart3,
+  Radar,
+  CloudOff,
+  Clock,
+  KeyRound,
+  Bug,
+  EyeOff,
+  SatelliteDish,
+  CheckCircle2,
+  Sparkles,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -27,7 +37,15 @@ import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { useUserProgress } from '@/hooks/use-user-progress'
-import type { HeuristicResult, Evidence, Severity, RiskCategory } from '@/lib/phishtrace/types'
+import type {
+  HeuristicResult,
+  Evidence,
+  Severity,
+  RiskCategory,
+  ScanResult,
+  ThreatIntelResult,
+  ThreatIntelStatus,
+} from '@/lib/phishtrace/types'
 
 // ─── Email Tab Types (unchanged legacy mock) ────────────────
 type RiskLevel = 'Safe' | 'Suspicious' | 'Dangerous'
@@ -79,6 +97,107 @@ const SEVERITY_META: Record<Severity, { color: string; bg: string; label: string
   medium: { color: '#F59E0B', bg: 'rgba(245,158,11,0.12)', label: 'Medium' },
   high: { color: '#F97316', bg: 'rgba(249,115,22,0.12)', label: 'High' },
   critical: { color: '#EF4444', bg: 'rgba(239,68,68,0.12)', label: 'Critical' },
+}
+
+// ─── Threat-Intelligence Display Helpers ───────────────────────────────
+/**
+ * Metadata for each distinct live-lookup status. Each entry binds an icon,
+ * a color theme, a short headline, and the semantic "bucket" the UI uses to
+ * pick the right framing (success / failure / warning / danger).
+ *
+ * The four buckets the UI must distinguish:
+ *   'match'        → confirmed live threat (red, danger)
+ *   'no_match'     → live lookup completed, no match (green, success-but-caveat)
+ *   'unavailable' / 'misconfigured' / 'timeout' / 'rate_limited' / 'error'
+ *                  → live lookup NOT completed (amber, warning)
+ */
+type ThreatIntelBucket = 'match' | 'no_match' | 'unavailable'
+
+interface ThreatIntelMeta {
+  icon: React.ElementType
+  color: string
+  bg: string
+  border: string
+  headline: string
+  bucket: ThreatIntelBucket
+}
+
+const THREAT_INTEL_META: Record<ThreatIntelStatus, ThreatIntelMeta> = {
+  match: {
+    icon: ShieldX,
+    color: '#EF4444',
+    bg: 'rgba(239,68,68,0.10)',
+    border: 'rgba(239,68,68,0.45)',
+    headline: 'Confirmed known threat',
+    bucket: 'match',
+  },
+  no_match: {
+    icon: CheckCircle2,
+    color: '#22C55E',
+    bg: 'rgba(34,197,94,0.10)',
+    border: 'rgba(34,197,94,0.40)',
+    headline: 'No known threat returned',
+    bucket: 'no_match',
+  },
+  unavailable: {
+    icon: CloudOff,
+    color: '#F59E0B',
+    bg: 'rgba(245,158,11,0.10)',
+    border: 'rgba(245,158,11,0.40)',
+    headline: 'Live verification not completed',
+    bucket: 'unavailable',
+  },
+  misconfigured: {
+    icon: KeyRound,
+    color: '#F59E0B',
+    bg: 'rgba(245,158,11,0.10)',
+    border: 'rgba(245,158,11,0.40)',
+    headline: 'Live verification not configured',
+    bucket: 'unavailable',
+  },
+  timeout: {
+    icon: Clock,
+    color: '#F59E0B',
+    bg: 'rgba(245,158,11,0.10)',
+    border: 'rgba(245,158,11,0.40)',
+    headline: 'Live lookup timed out',
+    bucket: 'unavailable',
+  },
+  rate_limited: {
+    icon: Radar,
+    color: '#F59E0B',
+    bg: 'rgba(245,158,11,0.10)',
+    border: 'rgba(245,158,11,0.40)',
+    headline: 'Live lookup rate-limited',
+    bucket: 'unavailable',
+  },
+  error: {
+    icon: Bug,
+    color: '#F59E0B',
+    bg: 'rgba(245,158,11,0.10)',
+    border: 'rgba(245,158,11,0.40)',
+    headline: 'Live lookup failed',
+    bucket: 'unavailable',
+  },
+}
+
+/** Human-readable label for a Google Safe Browsing threat type enum. */
+function threatTypeLabel(t: string): string {
+  switch (t) {
+    case 'MALWARE':
+      return 'Malware'
+    case 'SOCIAL_ENGINEERING':
+      return 'Social Engineering'
+    case 'UNWANTED_SOFTWARE':
+      return 'Unwanted Software'
+    case 'POTENTIALLY_HARMFUL_APPLICATION':
+      return 'Potentially Harmful Application'
+    default:
+      return t
+        .toLowerCase()
+        .replace(/(^|_)(\w)/g, (_, __, c: string) => ' ' + c.toUpperCase())
+        .trim()
+  }
 }
 
 // ─── Circular Risk Gauge (shared by both tabs) ──────────────
@@ -288,12 +407,137 @@ function EvidenceRow({ item, index }: { item: Evidence; index: number }) {
   )
 }
 
+// ─── Live Threat-Intelligence Card ─────────────────────────
+/**
+ * Renders the Google Safe Browsing v5 layer distinctly from the heuristic
+ * layer. The four buckets the UI must distinguish visually:
+ *
+ *   match       → red panel, lists matched threat types
+ *   no_match    → green panel, "no known threat" (with the explicit caveat
+ *                 that this is not a safety guarantee)
+ *   unavailable → amber panel, "live verification not completed" + reason
+ *
+ * Attribution and the data-sharing reminder are always shown.
+ */
+function ThreatIntelCard({ threatIntel }: { threatIntel: ThreatIntelResult }) {
+  const meta = THREAT_INTEL_META[threatIntel.status]
+  const Icon = meta.icon
+  const lookedUpAt = new Date(threatIntel.lookedUpAt)
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: 0.15 }}
+      className="rounded-lg border overflow-hidden"
+      style={{
+        borderColor: meta.border,
+        backgroundColor: meta.bg,
+      }}
+    >
+      {/* Header row */}
+      <div className="flex items-start gap-3 p-4">
+        <div
+          className="shrink-0 w-9 h-9 rounded-md flex items-center justify-center"
+          style={{ backgroundColor: `${meta.color}20`, border: `1px solid ${meta.color}40` }}
+        >
+          <Icon className="w-5 h-5" style={{ color: meta.color }} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <SatelliteDish className="w-3.5 h-3.5" style={{ color: meta.color }} />
+              Live Threat Intelligence
+            </h3>
+            <Badge
+              variant="outline"
+              className="text-[10px] px-1.5 py-0"
+              style={{ color: meta.color, borderColor: `${meta.color}50`, backgroundColor: `${meta.color}15` }}
+            >
+              {meta.headline}
+            </Badge>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+            {threatIntel.message}
+          </p>
+        </div>
+      </div>
+
+      {/* Matched threat types (only when status === 'match') */}
+      {threatIntel.status === 'match' && threatIntel.threatTypes.length > 0 && (
+        <div className="px-4 pb-3 -mt-1">
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">
+            Matched threat types
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {threatIntel.threatTypes.map((t, i) => (
+              <Badge
+                key={`${t}-${i}`}
+                variant="outline"
+                className="text-[11px] px-2 py-0.5 border-cyber-red/50 text-cyber-red bg-cyber-red/10"
+              >
+                <ShieldX className="w-3 h-3 mr-1" />
+                {threatTypeLabel(t)}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Footer: provenance + timestamp */}
+      <div className="px-4 py-2 border-t border-border/30 bg-background/30 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground/70">
+        <span className="flex items-center gap-1">
+          <Sparkles className="w-2.5 h-2.5" />
+          Source: Google Safe Browsing v5
+        </span>
+        <span className="flex items-center gap-1">
+          <Clock className="w-2.5 h-2.5" />
+          Looked up: {lookedUpAt.toLocaleString()}
+        </span>
+        {threatIntel.expireTime && (
+          <span className="flex items-center gap-1">
+            <Info className="w-2.5 h-2.5" />
+            Cache expires: {new Date(threatIntel.expireTime).toLocaleString()}
+          </span>
+        )}
+      </div>
+
+      {/* Bucket-specific secondary guidance */}
+      {meta.bucket === 'no_match' && (
+        <div className="px-4 py-2 border-t border-cyber-green/20 bg-cyber-green/5">
+          <p className="text-[11px] text-cyber-green/90 leading-relaxed">
+            Google returned no matching threat for this lookup. <span className="font-semibold">This does not
+            guarantee the URL is safe</span> — only that no known threat was returned. New threats take time
+            to be indexed.
+          </p>
+        </div>
+      )}
+      {meta.bucket === 'unavailable' && (
+        <div className="px-4 py-2 border-t border-cyber-amber/20 bg-cyber-amber/5">
+          <p className="text-[11px] text-cyber-amber/90 leading-relaxed">
+            Heuristic analysis above still ran. The local pattern-based score is your best available signal
+            until live verification can complete.
+          </p>
+        </div>
+      )}
+      {meta.bucket === 'match' && (
+        <div className="px-4 py-2 border-t border-cyber-red/20 bg-cyber-red/5">
+          <p className="text-[11px] text-cyber-red/90 leading-relaxed">
+            This URL appears on Google&apos;s list of known threats. Do not visit it, and do not enter any
+            credentials or personal information. If you already did, change your passwords immediately.
+          </p>
+        </div>
+      )}
+    </motion.div>
+  )
+}
+
 // ─── Main Phishing Detector Page ────────────────────────────
 export default function PhishingDetector() {
   const [emailContent, setEmailContent] = useState('')
   const [urlInput, setUrlInput] = useState('')
   const [emailResult, setEmailResult] = useState<EmailAnalysisResult | null>(null)
-  const [urlResult, setUrlResult] = useState<HeuristicResult | null>(null)
+  const [urlResult, setUrlResult] = useState<ScanResult | null>(null)
   const [emailLoading, setEmailLoading] = useState(false)
   const [urlLoading, setUrlLoading] = useState(false)
   const [urlError, setUrlError] = useState<UrlError | null>(null)
@@ -370,12 +614,20 @@ export default function PhishingDetector() {
       }
 
       // Basic shape validation — guard against a malformed success payload.
-      const result = (body as { result?: unknown }).result
+      // The new response shape is { result: { heuristic, threatIntel, ... } }.
+      const result = (body as { result?: unknown }).result as Partial<ScanResult> | undefined
       if (
         !result ||
-        typeof (result as HeuristicResult).score !== 'number' ||
-        !Array.isArray((result as HeuristicResult).evidence) ||
-        typeof (result as HeuristicResult).riskCategory !== 'string'
+        typeof result.finalScore !== 'number' ||
+        typeof result.finalRiskCategory !== 'string' ||
+        typeof result.confirmedThreat !== 'boolean' ||
+        !result.heuristic ||
+        typeof result.heuristic.score !== 'number' ||
+        !Array.isArray(result.heuristic.evidence) ||
+        typeof result.heuristic.riskCategory !== 'string' ||
+        !result.threatIntel ||
+        typeof result.threatIntel.status !== 'string' ||
+        result.threatIntel.source !== 'safe_browsing_v5'
       ) {
         setUrlError({
           kind: 'malformed',
@@ -384,7 +636,7 @@ export default function PhishingDetector() {
         return
       }
 
-      setUrlResult(result as HeuristicResult)
+      setUrlResult(result as ScanResult)
     } catch {
       // fetch() only rejects on network-level failures (DNS, connection refused, etc.)
       setUrlError({
@@ -598,6 +850,16 @@ export default function PhishingDetector() {
                   ))}
                 </div>
 
+                {/* Privacy notice — must be shown BEFORE the user submits. */}
+                <div className="flex items-start gap-3 p-3 rounded-lg border border-cyber-amber/25 bg-cyber-amber/5">
+                  <EyeOff className="w-4 h-4 text-cyber-amber shrink-0 mt-0.5" />
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    URL analysis also queries <span className="text-cyber-amber font-medium">Google Safe Browsing</span>,
+                    which submits the URL to Google for reputation lookup. Do not submit URLs that contain
+                    private tokens, session IDs, or sensitive personal data.
+                  </p>
+                </div>
+
                 <Button
                   onClick={handleURLAnalysis}
                   disabled={urlLoading || !urlInput.trim()}
@@ -666,61 +928,86 @@ export default function PhishingDetector() {
                     >
                       <div className="neon-line" />
 
-                      {/* Risk Gauge + category */}
+                      {/* ─── Final Risk Gauge (merged score) ───────────────── */}
                       <RiskGauge
-                        score={urlResult.score}
-                        icon={getRiskIcon(urlResult.score)}
+                        score={urlResult.finalScore}
+                        icon={urlResult.confirmedThreat ? ShieldX : getRiskIcon(urlResult.finalScore)}
                       />
                       <div className="text-center">
                         <Badge
-                          className={`text-sm px-4 py-1.5 ${CATEGORY_META[urlResult.riskCategory].glow}`}
+                          className={`text-sm px-4 py-1.5 ${CATEGORY_META[urlResult.finalRiskCategory].glow}`}
                           style={{
-                            backgroundColor: `${CATEGORY_META[urlResult.riskCategory].color}20`,
-                            color: CATEGORY_META[urlResult.riskCategory].color,
-                            borderColor: `${CATEGORY_META[urlResult.riskCategory].color}40`,
+                            backgroundColor: `${CATEGORY_META[urlResult.finalRiskCategory].color}20`,
+                            color: CATEGORY_META[urlResult.finalRiskCategory].color,
+                            borderColor: `${CATEGORY_META[urlResult.finalRiskCategory].color}40`,
                           }}
                         >
-                          {CATEGORY_META[urlResult.riskCategory].label}
+                          {urlResult.confirmedThreat
+                            ? 'Confirmed threat'
+                            : CATEGORY_META[urlResult.finalRiskCategory].label}
                         </Badge>
                         <p className="text-xs text-muted-foreground mt-2">
-                          Heuristic score · {urlResult.score}/100
+                          Final risk · {urlResult.finalScore}/100
+                          {urlResult.confirmedThreat && (
+                            <span className="text-cyber-red ml-1">
+                              · live match overrides heuristic
+                            </span>
+                          )}
                         </p>
+                        {/* Always show the heuristic score separately so users
+                            can see both assessments side by side. */}
+                        {urlResult.finalScore !== urlResult.heuristic.score && (
+                          <p className="text-[11px] text-muted-foreground/70 mt-1">
+                            Heuristic-only score was {urlResult.heuristic.score}/100 ({urlResult.heuristic.riskLabel})
+                          </p>
+                        )}
                       </div>
 
-                      {/* Analyzed URL details */}
+                      {/* ─── Live Threat Intelligence layer ─────────────────── */}
+                      <ThreatIntelCard threatIntel={urlResult.threatIntel} />
+
+                      {/* ─── Analyzed URL details (from heuristic) ─────────── */}
                       <div className="glass rounded-lg p-4 space-y-2">
                         <div className="flex items-start gap-2">
                           <Globe className="w-4 h-4 text-cyan shrink-0 mt-0.5" />
                           <div className="min-w-0">
                             <p className="text-xs uppercase tracking-wider text-muted-foreground">Hostname</p>
-                            <p className="text-sm font-mono text-foreground truncate">{urlResult.normalized.host}</p>
+                            <p className="text-sm font-mono text-foreground truncate">
+                              {urlResult.heuristic.normalized.host}
+                            </p>
                           </div>
                         </div>
                         <div className="flex items-start gap-2">
                           <Link2 className="w-4 h-4 text-cyan shrink-0 mt-0.5" />
                           <div className="min-w-0">
                             <p className="text-xs uppercase tracking-wider text-muted-foreground">Analyzed URL</p>
-                            <p className="text-xs font-mono text-muted-foreground break-all">{urlResult.normalized.href}</p>
+                            <p className="text-xs font-mono text-muted-foreground break-all">
+                              {urlResult.heuristic.normalized.href}
+                            </p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
                           <Lock className="w-4 h-4 text-cyan shrink-0" />
                           <Badge
                             variant="outline"
-                            className={`text-[10px] ${urlResult.normalized.secure ? 'border-cyber-green/40 text-cyber-green' : 'border-cyber-amber/40 text-cyber-amber'}`}
+                            className={`text-[10px] ${urlResult.heuristic.normalized.secure ? 'border-cyber-green/40 text-cyber-green' : 'border-cyber-amber/40 text-cyber-amber'}`}
                           >
-                            {urlResult.normalized.secure ? 'HTTPS' : 'HTTP (unencrypted)'}
+                            {urlResult.heuristic.normalized.secure ? 'HTTPS' : 'HTTP (unencrypted)'}
                           </Badge>
                         </div>
                       </div>
 
-                      {/* Evidence */}
+                      {/* ─── Heuristic Evidence ────────────────────────────── */}
                       <div className="space-y-3">
                         <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
                           <BarChart3 className="w-4 h-4 text-cyan" />
-                          Evidence ({urlResult.evidence.length} {urlResult.evidence.length === 1 ? 'finding' : 'findings'})
+                          Heuristic Evidence ({urlResult.heuristic.evidence.length}{' '}
+                          {urlResult.heuristic.evidence.length === 1 ? 'finding' : 'findings'})
                         </h3>
-                        {urlResult.evidence.length === 0 ? (
+                        <p className="text-[11px] text-muted-foreground/70 -mt-1">
+                          Local pattern analysis only · score {urlResult.heuristic.score}/100
+                        </p>
+                        {urlResult.heuristic.evidence.length === 0 ? (
                           <div className="flex items-start gap-2 p-3 rounded-lg glass border border-cyber-green/30">
                             <ShieldCheck className="w-4 h-4 text-cyber-green shrink-0 mt-0.5" />
                             <p className="text-sm text-muted-foreground">
@@ -729,21 +1016,21 @@ export default function PhishingDetector() {
                           </div>
                         ) : (
                           <ul className="space-y-2">
-                            {urlResult.evidence.map((item, i) => (
+                            {urlResult.heuristic.evidence.map((item, i) => (
                               <EvidenceRow key={item.rule} item={item} index={i} />
                             ))}
                           </ul>
                         )}
                       </div>
 
-                      {/* Recommendations */}
+                      {/* ─── Recommendations ────────────────────────────────── */}
                       <div className="space-y-3">
                         <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
                           <ChevronRight className="w-4 h-4 text-cyan" />
                           Recommended Actions
                         </h3>
                         <ul className="space-y-2">
-                          {urlResult.recommendations.map((rec, i) => (
+                          {urlResult.heuristic.recommendations.map((rec, i) => (
                             <motion.li
                               key={i}
                               initial={{ opacity: 0, x: -10 }}
@@ -758,16 +1045,34 @@ export default function PhishingDetector() {
                         </ul>
                       </div>
 
-                      {/* Heuristic disclaimer — required: never claim verified safety */}
+                      {/* ─── Disclaimer + Google attribution ──────────────── */}
                       <div className="flex items-start gap-3 p-4 rounded-lg border border-cyan/20 bg-cyan/5">
                         <ShieldQuestion className="w-5 h-5 text-cyan shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm font-medium text-foreground mb-1">About this analysis</p>
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium text-foreground">About this analysis</p>
                           <p className="text-xs text-muted-foreground leading-relaxed">
-                            This result comes from <span className="text-cyan">heuristic pattern analysis only</span> —
-                            no live threat-intelligence database was queried. Heuristics cannot guarantee a URL
-                            is safe or unsafe. Always verify links independently and never enter credentials on
-                            a page you do not fully trust.
+                            This result combines <span className="text-cyan">local heuristic pattern analysis</span> with
+                            a <span className="text-cyan">live Google Safe Browsing v5</span> lookup. Heuristics can
+                            miss novel threats, and Safe Browsing may not have indexed every malicious URL —
+                            detection may be incomplete and accuracy is not guaranteed.
+                          </p>
+                          <p className="text-[11px] text-muted-foreground/70 leading-relaxed pt-1">
+                            A "no known threat returned" status means Google returned no match for this lookup —
+                            it does <span className="font-semibold">not</span> guarantee the URL is safe. Always
+                            verify links independently and never enter credentials on a page you do not fully trust.
+                          </p>
+                          <p className="text-[10px] text-muted-foreground/60 pt-1.5 flex items-center gap-1">
+                            <Sparkles className="w-3 h-3" />
+                            Live threat data provided by Google Safe Browsing v5 —
+                            <a
+                              href="https://developers.google.com/safe-browsing"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="underline hover:text-cyan inline-flex items-center gap-0.5"
+                            >
+                              learn more
+                              <ExternalLink className="w-2.5 h-2.5" />
+                            </a>
                           </p>
                         </div>
                       </div>

@@ -530,3 +530,91 @@ Priority recommendations for next phase:
 - Consider wiring simulator completion to the existing achievement system (progress-store) — would require adding new achievements like "first-scenario" (bronze), "scenario-master" (gold for all 5), "perfect-run" (platinum for A+ grade). Add to INITIAL_ACHIEVEMENTS array + use-achievements hook.
 - Could add a "Time-attack mode" — countdown timer per decision for added pressure.
 - Could add sharing/export of debrief results (similar to settings-page data export).
+
+
+---
+Task ID: C3
+Agent: Main Coordinator
+Task: Phase C3 — Google Safe Browsing v5 integration with PhishTrace
+
+Work Log:
+- Read existing PhishTrace implementation: engine.ts (15 heuristic rules, 0-100 scoring), types.ts, /api/phishtrace/scan/route.ts, phishing-detector.tsx (785-line UI with email + URL tabs)
+- Extended `src/lib/phishtrace/types.ts` with the threat-intelligence layer:
+  - `ThreatIntelStatus` union: 'match' | 'no_match' | 'unavailable' | 'misconfigured' | 'timeout' | 'rate_limited' | 'error'
+  - `SafeBrowsingThreatType` type (MALWARE, SOCIAL_ENGINEERING, UNWANTED_SOFTWARE, POTENTIALLY_HARMFUL_APPLICATION + open string)
+  - `ThreatIntelResult` interface (source, status, threatTypes[], expireTime?, message, lookedUpAt)
+  - `ScanResult` interface combining heuristic + threatIntel + finalScore/category/label/confirmedThreat
+- Created `src/lib/phishtrace/safe-browsing.ts` — server-side Safe Browsing v5 client:
+  - `lookupSafeBrowsing(canonicalUrl)` → never throws, returns honest ThreatIntelResult
+  - GET https://safebrowsing.googleapis.com/v5/urls:search?x-goog-api-key=...&urls=...
+  - AbortController with 6s hard timeout (UPSTREAM_TIMEOUT_MS)
+  - Distinct status mapping: empty key→misconfigured, 429→rate_limited, AbortError→timeout, non-200→error, malformed JSON→error, threats[]>0→match, else→no_match
+  - `threatTypeLabel()` helper for human-readable threat-type display
+  - Never logs API key or full URL (only hostname for error diagnostics)
+  - Optional `SAFE_BROWSING_ENDPOINT_OVERRIDE` env var for integration testing against a mock
+- Updated `src/app/api/phishtrace/scan/route.ts`:
+  - Heuristic analysis runs first (unchanged), then Safe Browsing lookup (best-effort, never blocks)
+  - Documented deterministic merge rule: match → finalScore=max(heuristic,95), finalRiskCategory='critical'; else → heuristic score preserved
+  - GET contract endpoint documents the full new response shape
+  - Heuristic engine errors still return 422; Safe Browsing failures never fail the request
+- Rewrote the URL analysis tab in `src/components/pages/phishing-detector.tsx`:
+  - `urlResult` state type changed from `HeuristicResult` → `ScanResult`
+  - New `ThreatIntelCard` component renders 4 distinct visual buckets:
+    - match → red card (ShieldX icon, threat-type badges, red guidance panel)
+    - no_match → green card (CheckCircle2 icon, "no known threat" with explicit non-guarantee caveat)
+    - unavailable/misconfigured/timeout/rate_limited/error → amber card (CloudOff/KeyRound/Clock/Radar/Bug icon, reason message, amber guidance panel)
+  - Risk gauge uses `finalScore`; heuristic score shown separately when it differs
+  - Footer: "Source: Google Safe Browsing v5" + "Looked up" timestamp + optional "Cache expires"
+  - Added pre-submit privacy notice (amber panel warning that the URL is sent to Google)
+  - Updated disclaimer: combines heuristic + live SB, explicit "accuracy not guaranteed", Google attribution with "learn more" link
+  - Shape validation in handleURLAnalysis updated for the new ScanResult structure
+- Created `.env.example` with GOOGLE_SAFE_BROWSING_API_KEY placeholder (server-only, never NEXT_PUBLIC_)
+- Added empty `GOOGLE_SAFE_BROWSING_API_KEY=` to `.env.local` for the misconfigured path
+- Excluded `mini-services/` from tsconfig.json (independent bun projects)
+- Created `mini-services/mock-safebrowsing/` — mock Google Safe Browsing v5 server on port 3042 for integration testing (keyword-in-URL → mode mapping: match/nomatch/empty/timeout/ratelimit/servererr/malformed)
+
+Testing (all verified):
+- API curl tests (via mock with test key + override):
+  - no_match: heuristic 0 + threatIntel no_match → finalScore 0 ✓
+  - match: heuristic 0 + threatIntel match [MALWARE, SOCIAL_ENGINEERING] + expireTime → finalScore 95, critical, confirmedThreat ✓
+  - empty_threats: {} → no_match ✓
+  - rate_limited (429): rate_limited status ✓
+  - server_error (500): error status with HTTP 500 message ✓
+  - malformed JSON: error status with malformed message ✓
+  - timeout: 6.035s wall time, timeout status ✓
+  - merge rule: suspicious URL (48 high_risk) + match → finalScore max(48,95)=95, critical ✓
+- API curl tests (misconfigured, no key):
+  - example.com: heuristic 0 clean + misconfigured → finalScore 0 ✓
+  - suspicious URL: heuristic 48 high_risk + misconfigured → finalScore 48 ✓
+  - testsafebrowsing.appspot.com: heuristic 0 + misconfigured ✓
+  - invalid URL "not a url at all !!": HTTP 422 invalid_url ✓
+  - javascript:alert(1): HTTP 422 unsupported_protocol ✓
+- Browser QA (agent-browser):
+  - match path: red threat-intel card, ShieldX icon, "Confirmed known threat" badge, Malware+Social Engineering badges, source/timestamp/cache footer, red guidance panel — VLM-verified ✓
+  - no_match path: green card, CheckCircle2 icon, "No known threat returned", green caveat panel — VLM-verified ✓
+  - error path (500): amber card, Bug icon, "Live lookup failed", amber guidance panel ✓
+  - misconfigured path: amber card, KeyRound icon, "Live verification not configured", GOOGLE_SAFE_BROWSING_API_KEY mentioned ✓
+  - invalid URL: red error panel "Invalid URL / Could not parse URL: ..." ✓
+  - javascript: protocol: red error panel "Protocol 'javascript' is not supported..." ✓
+  - Privacy notice visible before submission (amber panel, Google Safe Browsing highlighted) ✓
+  - Google attribution + "learn more" link in disclaimer ✓
+- Lint: `bun run lint` clean ✓
+- TypeScript: `bunx tsc --noEmit` clean (after excluding mini-services/) ✓
+- No hydration/runtime errors in dev.log ✓
+
+Stage Summary:
+- Google Safe Browsing v5 fully integrated into PhishTrace as a separate threat-intelligence layer
+- Heuristic engine preserved unchanged (15 rules, deterministic 0-100 scoring)
+- 4 distinct UI states clearly separated: heuristic / live-match / no-match / unavailable
+- Deterministic merge rule: live match → critical (max(heuristic,95)); else heuristic score preserved
+- Honest status mapping: no_match ≠ safe; misconfigured/unavailable explicitly reported
+- Privacy: API key server-only, URL sent to Google (warned pre-submit), never fetched/executed locally
+- Graceful degradation: missing key or Google unreachable → heuristic-only results with explicit "live verification not completed"
+- .env.example created with placeholder; .env.local has empty key (misconfigured state for now)
+- Mock server (mini-services/mock-safebrowsing) enables full integration testing without a real Google key
+- Screenshots saved to download/qa/phishing-c3-{match,nomatch,error,misconfigured,invalid-url,home}.png
+
+Unresolved / next-phase notes:
+- To enable LIVE Google lookups in production: set GOOGLE_SAFE_BROWSING_API_KEY in .env.local (or deployment env) to a real Google Cloud API key with Safe Browsing v5 API enabled. The official test URL https://testsafebrowsing.appspot.com/ will then return a real `match` from Google.
+- The mock-safebrowsing mini-service (port 3042) is for testing only and should NOT be started in production. It was stopped after testing.
+- Phase C4 candidates: scan-history persistence (Supabase phish_scans table already migrated in 0002_phish_scans.sql), Cyber SOS feature (0003_sos_progress.sql migrated), or wiring scan results into the dashboard metrics.

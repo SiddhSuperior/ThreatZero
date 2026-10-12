@@ -86,3 +86,103 @@ export class EngineError extends Error {
     this.code = code
   }
 }
+
+// ─── Threat-intelligence layer (Google Safe Browsing v5) ────────────────────
+
+/**
+ * Lookup status for the live threat-intelligence check. Each value maps to a
+ * distinct, honest situation the UI must be able to communicate:
+ *
+ *   'match'         — Google returned one or more threat entries for this URL.
+ *   'no_match'      — Google responded successfully with NO matching threat.
+ *                     This does NOT guarantee safety — only that no match was
+ *                     returned for the current lookup.
+ *   'unavailable'    — The API key is missing or the service could not be
+ *                     reached. Heuristic analysis still ran. The user is told
+ *                     live verification was NOT completed.
+ *   'misconfigured'  — The API key is missing entirely (a distinct, fixable
+ *                     admin-side issue).
+ *   'timeout'        — The upstream call exceeded the timeout window.
+ *   'rate_limited'   — Google returned 429. Distinct from other failures so
+ *                     the UI can suggest retrying later.
+ *   'error'          — Any other upstream failure (non-200, malformed body,
+ *                     network error, unexpected exception).
+ */
+export type ThreatIntelStatus =
+  | 'match'
+  | 'no_match'
+  | 'unavailable'
+  | 'misconfigured'
+  | 'timeout'
+  | 'rate_limited'
+  | 'error'
+
+/**
+ * Google Safe Browsing v5 threat-type taxonomy. We surface the raw enum labels
+ * returned by Google (translated to title-case for display) so users see the
+ * authoritative classification rather than an interpretation.
+ *
+ * Reference values:
+ *   MALWARE, SOCIAL_ENGINEERING, UNWANTED_SOFTWARE, POTENTIALLY_HARMFUL_APPLICATION
+ */
+export type SafeBrowsingThreatType =
+  | 'MALWARE'
+  | 'SOCIAL_ENGINEERING'
+  | 'UNWANTED_SOFTWARE'
+  | 'POTENTIALLY_HARMFUL_APPLICATION'
+  | (string & {}) // tolerate unknown future types Google may add
+
+/**
+ * Structured result of a single Safe Browsing v5 lookup. This layer is always
+ * separate from the heuristic layer — the heuristic result is NEVER mutated
+ * by a threat-intel outcome. The two are merged deterministically at the API
+ * boundary into a `ScanResult`.
+ */
+export interface ThreatIntelResult {
+  /** Provenance marker — always 'safe_browsing_v5'. */
+  source: 'safe_browsing_v5'
+  /** Honest lookup outcome — see {@link ThreatIntelStatus}. */
+  status: ThreatIntelStatus
+  /** Threat types returned by Google when status === 'match'. Empty otherwise. */
+  threatTypes: SafeBrowsingThreatType[]
+  /** Expiry time of the threat match as reported by Google, if present. */
+  expireTime?: string
+  /** Human-readable explanation of the status for display in the UI. */
+  message: string
+  /** ISO timestamp of the lookup attempt. */
+  lookedUpAt: string
+}
+
+// ─── Combined scan result ───────────────────────────────────────────────────
+
+/**
+ * Final combined result returned by `/api/phishtrace/scan`. Always carries the
+ * untouched heuristic result plus the live threat-intel layer (which may be
+ * `unavailable` if the key is missing or Google was unreachable).
+ *
+ * Deterministic merge rule (documented and applied at the API boundary):
+ *   - If `threatIntel.status === 'match'`, the URL is treated as a confirmed
+ *     known threat. `finalScore` becomes `Math.max(heuristic.score, 95)` and
+ *     `finalRiskCategory` becomes `'critical'`.
+ *   - In every other case (no_match, unavailable, timeout, error, …) the
+ *     `finalScore` equals `heuristic.score` and `finalRiskCategory` equals
+ *     `heuristic.riskCategory`. The heuristic assessment is the source of
+ *     truth.
+ *
+ * The original heuristic score and category are ALWAYS preserved unchanged on
+ * the `heuristic` field so the UI can show both assessments separately.
+ */
+export interface ScanResult {
+  /** Untouched heuristic analysis. */
+  heuristic: HeuristicResult
+  /** Live threat-intelligence lookup outcome (never null). */
+  threatIntel: ThreatIntelResult
+  /** Final risk score after the deterministic merge rule. */
+  finalScore: number
+  /** Final risk category after the deterministic merge rule. */
+  finalRiskCategory: RiskCategory
+  /** Final human-readable label after the deterministic merge rule. */
+  finalRiskLabel: string
+  /** True iff a live threat-intel match was returned. */
+  confirmedThreat: boolean
+}

@@ -1,26 +1,54 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { analyzeUrl } from '@/lib/phishtrace/engine'
-import { EngineError } from '@/lib/phishtrace/types'
+import { EngineError, type RiskCategory, type ScanResult } from '@/lib/phishtrace/types'
+import { lookupSafeBrowsing } from '@/lib/phishtrace/safe-browsing'
 
 /**
  * POST /api/phishtrace/scan
  *
- * Heuristic URL analysis endpoint. Accepts a JSON body `{ url: string }` and
- * returns the structured heuristic result.
+ * Combined URL analysis endpoint:
+ *   1. Validates & parses the submitted URL (Zod + heuristic engine).
+ *   2. Runs the local deterministic heuristic engine (never throws for
+ *      well-formed URLs; produces a 0–100 score and explainable evidence).
+ *   3. Calls Google Safe Browsing v5 (`urls:search`) with a hard timeout.
+ *   4. Merges the two layers into a `ScanResult` with a documented,
+ *      deterministic rule for how a confirmed live threat affects the final
+ *      score & category. The original heuristic score is ALWAYS preserved.
  *
- * IMPORTANT:
- *   - Analysis is purely heuristic — NO live threat intelligence is queried.
- *   - The result is labeled `source: 'heuristic'` to distinguish it from any
- *     future Safe Browsing integration.
- *   - The submitted URL is NEVER fetched, opened, or executed.
- *   - No scans are persisted in this phase.
+ * ── Deterministic merge rule ────────────────────────────────────────────────
+ *   • `threatIntel.status === 'match'`:
+ *       finalScore        = max(heuristic.score, 95)
+ *       finalRiskCategory = 'critical'
+ *       finalRiskLabel    = 'confirmed threat'
+ *       confirmedThreat   = true
+ *   • any other status (no_match / unavailable / misconfigured / timeout /
+ *     rate_limited / error):
+ *       finalScore        = heuristic.score
+ *       finalRiskCategory = heuristic.riskCategory
+ *       finalRiskLabel    = heuristic.riskLabel
+ *       confirmedThreat   = false
+ *
+ *   The heuristic assessment is the source of truth whenever there is no
+ *   confirmed live match. A `no_match` from Google is NEVER treated as
+ *   evidence of safety — only as the absence of a known match.
+ *
+ * ── Privacy & safety ────────────────────────────────────────────────────────
+ *   • The API key is read from `process.env.GOOGLE_SAFE_BROWSING_API_KEY`
+ *     exclusively on the server. Never `NEXT_PUBLIC_*`.
+ *   • The submitted URL is sent to Google for lookup. The UI warns the user
+ *     about this data sharing before they submit.
+ *   • The URL is NEVER fetched, opened, or executed by our own code.
+ *   • No API keys or full submitted URLs are logged.
+ *   • If the API key is missing OR Google is unreachable, heuristic analysis
+ *     still runs and the response explicitly reports that live verification
+ *     was not completed.
  *
  * Status codes:
- *   200 — analysis succeeded
- *   400 — invalid input (malformed JSON, missing/empty url, oversized request)
+ *   200 — analysis succeeded (heuristic always; threat-intel best-effort)
+ *   400 — invalid input (malformed JSON, missing/empty url, oversized body)
  *   422 — URL could not be parsed or uses an unsupported protocol
- *   500 — unexpected server error
+ *   500 — unexpected server error (heuristic engine blew up)
  */
 
 const MAX_URL_LENGTH = 2048
@@ -33,6 +61,35 @@ const ScanSchema = z.object({
     .min(1, 'URL is required.')
     .max(MAX_URL_LENGTH, `URL must be at most ${MAX_URL_LENGTH} characters.`),
 })
+
+/**
+ * Apply the documented deterministic merge rule to produce the final
+ * score / category / label. The heuristic result itself is never mutated.
+ */
+function mergeLayers(
+  heuristicScore: number,
+  heuristicCategory: RiskCategory,
+  heuristicLabel: string,
+  threatMatched: boolean
+): Pick<ScanResult, 'finalScore' | 'finalRiskCategory' | 'finalRiskLabel' | 'confirmedThreat'> {
+  if (threatMatched) {
+    // A confirmed live threat is treated as critical regardless of how few
+    // heuristic rules fired. Floor at 95 so it is visibly distinct from a
+    // heuristic-only "critical" (which tops out at 100 but may be lower).
+    return {
+      finalScore: Math.max(heuristicScore, 95),
+      finalRiskCategory: 'critical',
+      finalRiskLabel: 'confirmed threat',
+      confirmedThreat: true,
+    }
+  }
+  return {
+    finalScore: heuristicScore,
+    finalRiskCategory: heuristicCategory,
+    finalRiskLabel: heuristicLabel,
+    confirmedThreat: false,
+  }
+}
 
 export async function POST(request: Request) {
   // ── 1. Guard against oversized payloads ──────────────────────────────
@@ -80,23 +137,21 @@ export async function POST(request: Request) {
   }
 
   // ── 4. Run the heuristic engine ──────────────────────────────────────
+  let heuristic
   try {
-    const result = analyzeUrl(parsed.data.url)
-    return NextResponse.json({ ok: true, result }, { status: 200 })
+    heuristic = analyzeUrl(parsed.data.url)
   } catch (e) {
     if (e instanceof EngineError) {
-      const status = e.code === 'invalid_url' ? 422 : 422
       return NextResponse.json(
         {
           ok: false,
           error: e.message,
           code: e.code,
         },
-        { status }
+        { status: 422 }
       )
     }
-    // Unexpected — surface a generic 500, never leak stack details.
-    console.error('[phishtrace/scan] Unexpected error:', e)
+    console.error('[phishtrace/scan] Unexpected heuristic engine error:', e)
     return NextResponse.json(
       {
         ok: false,
@@ -105,10 +160,32 @@ export async function POST(request: Request) {
       { status: 500 }
     )
   }
+
+  // ── 5. Live threat-intelligence lookup (best-effort, never throws) ─
+  // We pass the engine's canonical href (already validated as http/https)
+  // so Google receives a normalized URL. The lookup function handles every
+  // failure mode internally and returns an honest ThreatIntelResult.
+  const threatIntel = await lookupSafeBrowsing(heuristic.normalized.href)
+
+  // ── 6. Deterministic merge ───────────────────────────────────────────
+  const merged = mergeLayers(
+    heuristic.score,
+    heuristic.riskCategory,
+    heuristic.riskLabel,
+    threatIntel.status === 'match'
+  )
+
+  const result: ScanResult = {
+    heuristic,
+    threatIntel,
+    ...merged,
+  }
+
+  return NextResponse.json({ ok: true, result }, { status: 200 })
 }
 
 /**
- * GET — discovery endpoint. Documents the contract without exposing any data.
+ * GET — discovery endpoint. Documents the contract without exposing data.
  */
 export async function GET() {
   return NextResponse.json({
@@ -121,17 +198,38 @@ export async function GET() {
       response: {
         ok: 'boolean',
         result: {
-          normalized: 'object',
-          score: 'number (0-100)',
-          riskCategory: 'string',
-          riskLabel: 'string',
-          evidence: 'array',
-          recommendations: 'array',
-          source: "'heuristic'",
-          analyzedAt: 'ISO timestamp',
+          heuristic: {
+            normalized: 'object',
+            score: 'number (0-100)',
+            riskCategory: 'string',
+            riskLabel: 'string',
+            evidence: 'array',
+            recommendations: 'array',
+            source: "'heuristic'",
+            analyzedAt: 'ISO timestamp',
+          },
+          threatIntel: {
+            source: "'safe_browsing_v5'",
+            status:
+              "'match' | 'no_match' | 'unavailable' | 'misconfigured' | 'timeout' | 'rate_limited' | 'error'",
+            threatTypes: 'string[]',
+            expireTime: 'string (ISO) | undefined',
+            message: 'string',
+            lookedUpAt: 'ISO timestamp',
+          },
+          finalScore: 'number (0-100)',
+          finalRiskCategory: 'string',
+          finalRiskLabel: 'string',
+          confirmedThreat: 'boolean',
         },
       },
     },
-    note: 'Heuristic analysis only — no live threat intelligence is queried in this phase.',
+    notes: [
+      'Heuristic analysis always runs. Live Safe Browsing lookup is best-effort.',
+      'A threatIntel status of "no_match" does NOT guarantee the URL is safe.',
+      'A confirmed live match (status "match") forces finalRiskCategory = "critical".',
+      'If GOOGLE_SAFE_BROWSING_API_KEY is missing, threatIntel.status = "misconfigured" and heuristic analysis is returned alone.',
+      'The submitted URL is sent to Google for lookup — do not submit sensitive private URLs.',
+    ],
   })
 }
