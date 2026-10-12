@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Mail,
@@ -29,6 +29,10 @@ import {
   SatelliteDish,
   CheckCircle2,
   Sparkles,
+  History,
+  Database,
+  Trash2,
+  RotateCcw,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -37,12 +41,14 @@ import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { useUserProgress } from '@/hooks/use-user-progress'
+import { useScanHistory } from '@/hooks/use-scan-history'
 import type {
   HeuristicResult,
   Evidence,
   Severity,
   RiskCategory,
   ScanResult,
+  ScanHistoryItem,
   ThreatIntelResult,
   ThreatIntelStatus,
 } from '@/lib/phishtrace/types'
@@ -532,6 +538,241 @@ function ThreatIntelCard({ threatIntel }: { threatIntel: ThreatIntelResult }) {
   )
 }
 
+// ─── Scan History Panel ─────────────────────────────────────
+/**
+ * Recent-scan history list with timestamps, risk badges, and a "revisit"
+ * action that reloads a past report into the main result view.
+ *
+ * Authenticated users see server-side history (from the DB via the history
+ * API). Guests see localStorage history. The source is shown with a small
+ * badge (Database / Local) so it's clear where the data lives.
+ */
+function intelStatusBadge(status: ScanHistoryItem['intelStatus']) {
+  switch (status) {
+    case 'checked_threat':
+      return { label: 'Live: threat', color: '#EF4444', icon: ShieldX }
+    case 'checked_clean':
+      return { label: 'Live: clean', color: '#22C55E', icon: CheckCircle2 }
+    case 'error':
+      return { label: 'Live: error', color: '#F59E0B', icon: Bug }
+    case 'unavailable':
+    default:
+      return { label: 'Heuristic only', color: '#94A3B8', icon: CloudOff }
+  }
+}
+
+function ScanHistoryPanel({
+  items,
+  loading,
+  error,
+  mode,
+  onRevisit,
+  onRemove,
+  onRefresh,
+  revisitingId,
+}: {
+  items: ScanHistoryItem[]
+  loading: boolean
+  error: string | null
+  mode: 'database' | 'local'
+  onRevisit: (item: ScanHistoryItem) => void
+  onRemove: (id: string) => void
+  onRefresh: () => void
+  revisitingId: string | null
+}) {
+  return (
+    <div className="rounded-lg border border-border/50 glass overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-border/40 bg-background/30">
+        <div className="flex items-center gap-2 min-w-0">
+          <History className="w-4 h-4 text-cyan shrink-0" />
+          <h3 className="text-sm font-semibold text-foreground truncate">
+            Recent Scans
+          </h3>
+          <Badge
+            variant="outline"
+            className="text-[10px] px-1.5 py-0 shrink-0"
+            title={
+              mode === 'database'
+                ? 'Stored in your account (server-side, RLS-protected)'
+                : 'Stored in this browser only (localStorage)'
+            }
+          >
+            {mode === 'database' ? (
+              <>
+                <Database className="w-2.5 h-2.5 mr-1" />
+                Synced
+              </>
+            ) : (
+              <>
+                <Lock className="w-2.5 h-2.5 mr-1" />
+                Local
+              </>
+            )}
+          </Badge>
+          {!loading && items.length > 0 && (
+            <span className="text-[10px] text-muted-foreground/60">
+              {items.length} {items.length === 1 ? 'scan' : 'scans'}
+            </span>
+          )}
+        </div>
+        <button
+          onClick={onRefresh}
+          disabled={loading}
+          className="text-muted-foreground hover:text-cyan transition-colors disabled:opacity-40 shrink-0"
+          aria-label="Refresh scan history"
+          title="Refresh"
+        >
+          <RotateCcw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className="max-h-80 overflow-y-auto custom-scrollbar">
+        {loading ? (
+          <div className="flex items-center justify-center py-8 text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin mr-2" />
+            <span className="text-sm">Loading history…</span>
+          </div>
+        ) : error ? (
+          <div className="flex items-start gap-2 p-4 text-sm text-cyber-red/80">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-8 text-center px-4">
+            <History className="w-6 h-6 text-muted-foreground/40 mb-2" />
+            <p className="text-sm text-muted-foreground">
+              No scans yet.
+            </p>
+            <p className="text-xs text-muted-foreground/60 mt-0.5">
+              {mode === 'database'
+                ? 'Your scans will appear here after analysis.'
+                : 'Guest scans are saved in this browser only.'}
+            </p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-border/30">
+            {items.map((item, i) => {
+              const meta = CATEGORY_META[item.finalRiskCategory]
+              const intel = intelStatusBadge(item.intelStatus)
+              const IntelIcon = intel.icon
+              const isRevisiting = revisitingId === item.id
+              return (
+                <motion.li
+                  key={item.id}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: Math.min(i * 0.04, 0.3) }}
+                  className="group flex items-center gap-3 px-4 py-2.5 hover:bg-cyan/5 transition-colors"
+                >
+                  {/* Score chip */}
+                  <div
+                    className="shrink-0 w-10 h-10 rounded-md flex flex-col items-center justify-center border"
+                    style={{
+                      borderColor: `${meta.color}40`,
+                      backgroundColor: `${meta.color}12`,
+                    }}
+                    title={`${item.finalScore}/100 · ${item.finalRiskLabel}`}
+                  >
+                    <span
+                      className="text-sm font-bold leading-none"
+                      style={{ color: meta.color }}
+                    >
+                      {item.finalScore}
+                    </span>
+                  </div>
+
+                  {/* Main info */}
+                  <button
+                    onClick={() => onRevisit(item)}
+                    disabled={isRevisiting}
+                    className="flex-1 min-w-0 text-left disabled:opacity-50"
+                    title="Click to revisit this report"
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Globe className="w-3 h-3 text-muted-foreground shrink-0" />
+                      <span className="text-xs font-mono text-foreground truncate">
+                        {item.host ?? item.url}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                      <Badge
+                        variant="outline"
+                        className="text-[9px] px-1 py-0 leading-none"
+                        style={{ color: meta.color, borderColor: `${meta.color}50` }}
+                      >
+                        {item.finalRiskLabel}
+                      </Badge>
+                      <Badge
+                        variant="outline"
+                        className="text-[9px] px-1 py-0 leading-none border-border/40 text-muted-foreground"
+                        title={intel.label}
+                      >
+                        <IntelIcon className="w-2 h-2 mr-0.5" style={{ color: intel.color }} />
+                        {intel.label}
+                      </Badge>
+                      <span className="text-[10px] text-muted-foreground/60 flex items-center gap-0.5">
+                        <Clock className="w-2.5 h-2.5" />
+                        {formatRelative(item.createdAt)}
+                      </span>
+                    </div>
+                  </button>
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {isRevisiting ? (
+                      <Loader2 className="w-3.5 h-3.5 text-cyan animate-spin" />
+                    ) : (
+                      <button
+                        onClick={() => onRevisit(item)}
+                        className="text-muted-foreground hover:text-cyan p-1"
+                        aria-label="Revisit report"
+                        title="Revisit report"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    {mode === 'local' && (
+                      <button
+                        onClick={() => onRemove(item.id)}
+                        className="text-muted-foreground hover:text-cyber-red p-1"
+                        aria-label="Delete scan"
+                        title="Delete"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </motion.li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Compact relative-time formatter ("just now", "5m ago", "2h ago", "3d ago"). */
+function formatRelative(iso: string): string {
+  try {
+    const then = new Date(iso).getTime()
+    const now = Date.now()
+    const diff = Math.max(0, now - then)
+    const min = Math.floor(diff / 60_000)
+    if (min < 1) return 'just now'
+    if (min < 60) return `${min}m ago`
+    const hr = Math.floor(min / 60)
+    if (hr < 24) return `${hr}h ago`
+    const day = Math.floor(hr / 24)
+    if (day < 30) return `${day}d ago`
+    return new Date(iso).toLocaleDateString()
+  } catch {
+    return ''
+  }
+}
+
 // ─── Main Phishing Detector Page ────────────────────────────
 export default function PhishingDetector() {
   const [emailContent, setEmailContent] = useState('')
@@ -541,7 +782,17 @@ export default function PhishingDetector() {
   const [emailLoading, setEmailLoading] = useState(false)
   const [urlLoading, setUrlLoading] = useState(false)
   const [urlError, setUrlError] = useState<UrlError | null>(null)
+  const [revisitingId, setRevisitingId] = useState<string | null>(null)
+  const [saveToast, setSaveToast] = useState<{ ok: boolean; message: string } | null>(null)
   const { recordToolUsed } = useUserProgress()
+  const history = useScanHistory()
+
+  // Auto-dismiss the save toast after a few seconds.
+  useEffect(() => {
+    if (!saveToast) return
+    const t = setTimeout(() => setSaveToast(null), 5000)
+    return () => clearTimeout(t)
+  }, [saveToast])
 
   const handleEmailAnalysis = useCallback(() => {
     if (!emailContent.trim() || emailLoading) return
@@ -636,7 +887,30 @@ export default function PhishingDetector() {
         return
       }
 
-      setUrlResult(result as ScanResult)
+      const finalResult = result as ScanResult
+      setUrlResult(finalResult)
+
+      // Record in history. For authenticated users the server already saved
+      // the row; this refreshes the list. For guests it stores a local copy.
+      // We don't await this — the result is already visible to the user.
+      void history.addScan(finalResult).then(() => {
+        // Surface a toast based on the honest save outcome.
+        const s = history.lastSave
+        if (s && !s.saved && s.source === 'database') {
+          setSaveToast({
+            ok: false,
+            message:
+              s.error ? `Scan analyzed, but not saved: ${s.error}` : 'Scan analyzed, but not saved to history.',
+          })
+        } else if (s && s.saved && s.source === 'local') {
+          setSaveToast({
+            ok: true,
+            message: 'Scan saved to this browser (sign in to sync history).',
+          })
+        } else if (s && s.saved && s.source === 'database') {
+          setSaveToast({ ok: true, message: 'Scan saved to your history.' })
+        }
+      })
     } catch {
       // fetch() only rejects on network-level failures (DNS, connection refused, etc.)
       setUrlError({
@@ -646,7 +920,44 @@ export default function PhishingDetector() {
     } finally {
       setUrlLoading(false)
     }
-  }, [urlInput, urlLoading, recordToolUsed])
+  }, [urlInput, urlLoading, recordToolUsed, history])
+
+  /**
+   * Revisit a past scan: fetch the full detail and load it into the result
+   * view so the user sees the exact same report (no re-analysis).
+   */
+  const handleRevisit = useCallback(
+    async (item: ScanHistoryItem) => {
+      setRevisitingId(item.id)
+      setUrlError(null)
+      try {
+        const detail = await history.revisit(item.id)
+        if (!detail) {
+          setSaveToast({
+            ok: false,
+            message: 'Could not load that scan. It may have been deleted.',
+          })
+          return
+        }
+        setUrlResult(detail.result)
+        setUrlInput(detail.url)
+        // Scroll the result into view.
+        if (typeof window !== 'undefined') {
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        }
+      } finally {
+        setRevisitingId(null)
+      }
+    },
+    [history]
+  )
+
+  const handleRemoveScan = useCallback(
+    async (id: string) => {
+      await history.remove(id)
+    },
+    [history]
+  )
 
   return (
     <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto pt-24">
@@ -1079,6 +1390,48 @@ export default function PhishingDetector() {
                     </motion.div>
                   )}
                 </AnimatePresence>
+
+                {/* ── Save outcome toast (honest feedback) ──────────────── */}
+                <AnimatePresence>
+                  {saveToast && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      className={`flex items-start gap-2 p-3 rounded-lg border text-xs ${
+                        saveToast.ok
+                          ? 'border-cyber-green/30 bg-cyber-green/5 text-cyber-green'
+                          : 'border-cyber-amber/30 bg-cyber-amber/5 text-cyber-amber'
+                      }`}
+                    >
+                      {saveToast.ok ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      )}
+                      <span className="leading-relaxed">{saveToast.message}</span>
+                      <button
+                        onClick={() => setSaveToast(null)}
+                        className="ml-auto text-current/60 hover:text-current text-[10px] shrink-0"
+                        aria-label="Dismiss"
+                      >
+                        ✕
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* ── Recent scan history ──────────────────────────────── */}
+                <ScanHistoryPanel
+                  items={history.items}
+                  loading={history.loading}
+                  error={history.error}
+                  mode={history.mode}
+                  onRevisit={handleRevisit}
+                  onRemove={handleRemoveScan}
+                  onRefresh={() => void history.refresh()}
+                  revisitingId={revisitingId}
+                />
               </CardContent>
             </Card>
           </motion.div>

@@ -185,4 +185,72 @@ export interface ScanResult {
   finalRiskLabel: string
   /** True iff a live threat-intel match was returned. */
   confirmedThreat: boolean
+  /**
+   * Set when the scan was persisted server-side for an authenticated user.
+   * Absent for guests (localStorage only) or when persistence failed. The UI
+   * must not assume a scan was saved unless this field is present.
+   */
+  scanId?: string
+  /**
+   * Server-side persistence outcome. `saved: false` (with an `error` reason)
+   * is returned when a database write fails so the UI can surface an honest
+   * message rather than falsely claiming the scan was recorded.
+   */
+  persisted?: { saved: boolean; error?: string }
+}
+
+// ─── Scan history ───────────────────────────────────────────────────────────
+
+/**
+ * A lightweight entry in the scan-history list (one row per past scan).
+ * Used by the recent-scans panel and the paginated history endpoint.
+ *
+ * The full `ScanResult` is NOT embedded in list items to keep the payload
+ * small. To revisit a report's details, fetch it by id (see
+ * `ScanHistoryDetail`) or re-run the scan.
+ */
+export interface ScanHistoryItem {
+  /** UUID primary key (DB) or a synthetic id (localStorage for guests). */
+  id: string
+  /** Raw URL as submitted by the user. */
+  url: string
+  /** Canonicalized URL from the heuristic engine. */
+  normalizedUrl: string
+  /** Lowercased hostname (may be null for rare inputs). */
+  host: string | null
+  /** Final merged risk score 0–100. */
+  finalScore: number
+  /** Final merged risk category. */
+  finalRiskCategory: RiskCategory
+  /** Final merged label, e.g. 'clean' | 'confirmed threat'. */
+  finalRiskLabel: string
+  /** DB `intel_status` enum — a coarse summary of the threat-intel layer. */
+  intelStatus: 'unavailable' | 'checked_clean' | 'checked_threat' | 'error'
+  /** Human-readable verdict line. */
+  verdict: string
+  /** ISO timestamp the scan was created. */
+  createdAt: string
+  /** Whether this item came from the server DB (true) or localStorage (false). */
+  source: 'database' | 'local'
+}
+
+/**
+ * Full history detail: a `ScanHistoryItem` plus the complete `ScanResult`
+ * reconstructed from the stored JSONB columns, so the UI can re-render the
+ * full report without re-running the scan.
+ */
+export interface ScanHistoryDetail extends ScanHistoryItem {
+  /** The full reconstructed scan result (heuristic + threatIntel + merge). */
+  result: ScanResult
+}
+
+/**
+ * Paginated history response shape returned by `GET /api/phishtrace/history`.
+ */
+export interface ScanHistoryPage {
+  items: ScanHistoryItem[]
+  page: number
+  pageSize: number
+  total: number
+  hasMore: boolean
 }

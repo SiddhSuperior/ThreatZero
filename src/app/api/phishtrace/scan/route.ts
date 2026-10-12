@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { analyzeUrl } from '@/lib/phishtrace/engine'
 import { EngineError, type RiskCategory, type ScanResult } from '@/lib/phishtrace/types'
 import { lookupSafeBrowsing } from '@/lib/phishtrace/safe-browsing'
+import { saveScanForUser, getAuthenticatedUserId } from '@/lib/phishtrace/storage'
 
 /**
  * POST /api/phishtrace/scan
@@ -181,6 +182,32 @@ export async function POST(request: Request) {
     ...merged,
   }
 
+  // ── 7. Persist for authenticated users (best-effort, never blocks) ─
+  // Guests never get a DB write — their history is handled client-side via
+  // localStorage by the `useScanHistory` hook. If persistence fails we still
+  // return 200 with the analysis, but set `persisted.saved = false` so the UI
+  // can honestly report that the scan was not saved (and the client will fall
+  // back to a localStorage copy).
+  try {
+    const userId = await getAuthenticatedUserId()
+    if (userId) {
+      const save = await saveScanForUser(userId, result)
+      if (save.saved && save.scanId) {
+        result.scanId = save.scanId
+        result.persisted = { saved: true }
+      } else {
+        result.persisted = { saved: false, error: save.error }
+      }
+    } else {
+      // Guest — no persistence attempted. The client stores a local copy.
+      result.persisted = { saved: false }
+    }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    console.error('[phishtrace/scan] persistence threw:', msg)
+    result.persisted = { saved: false, error: msg }
+  }
+
   return NextResponse.json({ ok: true, result }, { status: 200 })
 }
 
@@ -221,6 +248,8 @@ export async function GET() {
           finalRiskCategory: 'string',
           finalRiskLabel: 'string',
           confirmedThreat: 'boolean',
+          scanId: 'string (UUID) — present only when saved server-side for an authenticated user',
+          persisted: '{ saved: boolean; error?: string } — honest save outcome',
         },
       },
     },
@@ -230,6 +259,8 @@ export async function GET() {
       'A confirmed live match (status "match") forces finalRiskCategory = "critical".',
       'If GOOGLE_SAFE_BROWSING_API_KEY is missing, threatIntel.status = "misconfigured" and heuristic analysis is returned alone.',
       'The submitted URL is sent to Google for lookup — do not submit sensitive private URLs.',
+      'Authenticated users: the scan is persisted to the phish_scans table (RLS-enforced). Guests: no DB write; history is client-side only.',
+      'A failed DB save does NOT fail the scan — persisted.saved = false is returned honestly.',
     ],
   })
 }

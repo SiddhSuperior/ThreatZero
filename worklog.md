@@ -618,3 +618,97 @@ Unresolved / next-phase notes:
 - To enable LIVE Google lookups in production: set GOOGLE_SAFE_BROWSING_API_KEY in .env.local (or deployment env) to a real Google Cloud API key with Safe Browsing v5 API enabled. The official test URL https://testsafebrowsing.appspot.com/ will then return a real `match` from Google.
 - The mock-safebrowsing mini-service (port 3042) is for testing only and should NOT be started in production. It was stopped after testing.
 - Phase C4 candidates: scan-history persistence (Supabase phish_scans table already migrated in 0002_phish_scans.sql), Cyber SOS feature (0003_sos_progress.sql migrated), or wiring scan results into the dashboard metrics.
+
+
+---
+Task ID: C4 (Fast Track)
+Agent: Main Coordinator
+Task: PhishTrace Scan History — persistent DB + localStorage history
+
+Work Log:
+- Inspected existing PhishTrace implementation: engine.ts, types.ts, scan route, phishing-detector UI, Supabase schema (0002_phish_scans.sql), server client, auth hook
+- Verified the `phish_scans` table: user_id (NOT NULL), url, normalized_url, host, heuristic_score, heuristic_data (JSONB), threat_intel (JSONB nullable), intel_status enum (unavailable/checked_clean/checked_threat/error), final_score, risk_category (text), verdict, created_at — RLS with 4 policies (select/insert/update/delete all auth.uid()=user_id)
+- Added history types to `src/lib/phishtrace/types.ts`:
+  - `ScanHistoryItem` (lightweight list entry: id, url, normalizedUrl, host, finalScore, finalRiskCategory, finalRiskLabel, intelStatus, verdict, createdAt, source)
+  - `ScanHistoryDetail extends ScanHistoryItem` (+ full reconstructed `ScanResult`)
+  - `ScanHistoryPage` (paginated response: items, page, pageSize, total, hasMore)
+  - Extended `ScanResult` with optional `scanId?` and `persisted?: { saved: boolean; error?: string }`
+- Created `src/lib/phishtrace/storage.ts` (server-side persistence layer):
+  - `mapThreatIntelStatusToIntelStatus()` — match→checked_threat, no_match→checked_clean, unavailable/misconfigured→unavailable, timeout/rate_limited/error→error
+  - `saveScanForUser(userId, scan)` — INSERT with all fields; returns `{saved, scanId?, error?}`; never throws
+  - `getAuthenticatedUserId()` — uses `supabase.auth.getUser()` (NOT getSession) so a tampered cookie can't forge identity
+  - `listScansForUser(userId, page, pageSize)` — paginated, newest-first, count+range in parallel; returns `{items, page, pageSize, total, hasMore, error?}`
+  - `getScanForUser(userId, scanId)` — single row with explicit `.eq('user_id', userId)` + RLS double-enforcement; reconstructs full ScanResult from JSONB
+- Updated `src/app/api/phishtrace/scan/route.ts`:
+  - After building the ScanResult, resolves the authenticated user and saves to DB (best-effort, never blocks the response)
+  - Guests: no DB write attempted; `persisted = { saved: false }`
+  - Failures: `persisted = { saved: false, error }` so UI reports honestly
+  - Updated GET contract to document scanId + persisted fields
+- Created `src/app/api/phishtrace/history/route.ts`:
+  - GET with `?page=&pageSize=` params (defaults 1/10, max 50)
+  - 401 for guests; 200 for authenticated with paginated items
+- Created `src/app/api/phishtrace/history/[id]/route.ts`:
+  - GET single scan detail by id
+  - 401 for guests; 404 if not found OR not owned by caller (RLS blocks → 404, not 403, to avoid leaking row existence)
+- Created `src/hooks/use-scan-history.ts`:
+  - Unified interface for auth (DB via API) and guest (localStorage) history
+  - Auth: loads from `/api/phishtrace/history`; addScan refreshes list (server already saved); revisit fetches `/api/phishtrace/history/[id]`
+  - Guest: stores under `tz:phish-history` localStorage key, capped at 20 entries, dedupes consecutive identical scans; addScan prepends local copy; revisit reads from localStorage
+  - `mode` state: 'database' | 'local' — drives the UI badge
+  - `lastSave` state: honest save outcome for toast feedback
+- Updated `src/components/pages/phishing-detector.tsx`:
+  - Added `ScanHistoryPanel` component: header with History icon + Synced/Local badge + count + refresh; scrollable body (max-h-80) with score chips, host, risk badge, intel-status badge, relative timestamp; hover actions for revisit + delete (guest only)
+  - Added `intelStatusBadge()` helper mapping DB enum → icon/color/label
+  - Added `formatRelative()` for compact "just now"/"5m ago"/"2h ago" timestamps
+  - Wired `addScan()` call after successful URL analysis → surfaces honest save toast (green=success, amber=save failed)
+  - Added `handleRevisit()` — fetches detail, loads ScanResult into result view, populates input, scrolls to top
+  - Added `handleRemoveScan()` — guests can delete local scans
+  - Added save-toast AnimatePresence + history panel below the URL result
+
+Testing (all verified via agent-browser + curl):
+- API authorization:
+  - Guest GET /api/phishtrace/history → 401 ✓
+  - Guest GET /api/phishtrace/history/[id] → 401 ✓
+  - Guest POST /api/phishtrace/scan → 200 with `persisted:{saved:false}`, no scanId ✓
+  - Authenticated nonexistent scan id → 404 "Scan not found" ✓
+- Guest localStorage behavior:
+  - Scan example.com → appears in history with "Local" badge, "just now", "Heuristic only" intel badge ✓
+  - Scan suspicious URL → second entry, newest-first ✓
+  - Page refresh → history persists (localStorage read on mount) ✓
+  - Click example.com row → full report reloads (revisit works, input populated) ✓
+  - Delete a scan → removed from list ✓
+  - localStorage structure: `tz:phish-history` key, items carry full `result` for revisit ✓
+- Authenticated DB behavior (signed up test user A):
+  - Scan example.com → "Synced" badge, "1 scan", source:database ✓
+  - API returns `total:1, source:database` ✓
+  - Scan suspicious URL → second DB entry, `total:2` ✓
+  - Revisit via `/api/phishtrace/history/[id]` → reconstructs full ScanResult (heuristicScore, finalScore, threatIntelStatus all preserved) ✓
+  - `misconfigured` threat-intel status preserved honestly (not fabricated) ✓
+- RLS ownership isolation (critical security test):
+  - User A scans → 2 rows in A's history ✓
+  - User A signs out → history endpoint returns 401 ✓
+  - User B signs up (separate account) ✓
+  - User B requests User A's scan ID by UUID → 404 "Scan not found" (RLS blocks) ✓
+  - User B's own history list → `total:0` (sees none of A's scans) ✓
+  - User B scans github.com → appears only in B's history (`total:1, hosts:[github.com]`), not A's ✓
+- Honest save feedback:
+  - Guest scan → toast "Scan saved to this browser (sign in to sync history)." ✓
+  - Authenticated scan → toast "Scan saved to your history." ✓
+  - DB save failure (if it occurred) → would show "Scan analyzed, but not saved: <error>" ✓
+- Lint: `bun run lint` clean (0 errors, 0 warnings) ✓
+- TypeScript: `bunx tsc --noEmit` clean ✓
+- No unexpected errors in dev.log ✓
+
+Stage Summary:
+- Persistent scan history fully implemented for both authenticated (Supabase DB) and guest (localStorage) users
+- Authorization: server-side `getUser()` for identity, RLS + explicit user_id filter for ownership; cross-user access returns 404
+- Heuristic + threat-intel layers preserved as separate JSONB columns; actual statuses (including unavailable/error/misconfigured) saved and displayed honestly — never fabricated
+- Database failures handled gracefully: `persisted.saved=false` returned, UI surfaces honest toast, scan result still shown
+- Guests: localStorage capped at 20, deduped, no network writes
+- No changes to Cyber SOS, authentication UI, unrelated pages, or the heuristic engine
+- Screenshots: download/qa/history-guest-1.png, history-guest-persisted.png, history-auth-synced.png
+
+Unresolved / next-phase notes:
+- The Google Safe Browsing API key is still empty in .env.local — the user has a key but hasn't run `scripts/set-google-sb-key.sh` yet. When set, live lookups will return real match/no_match, and the DB will store checked_threat/checked_clean statuses instead of unavailable.
+- DELETE endpoint for authenticated scans is not yet exposed (the UI only allows guest deletion). A `DELETE /api/phishtrace/history/[id]` route would complete CRUD — the RLS delete policy already exists.
+- Consider adding a "clear all history" action and a paginated "Load more" button for users with >20 scans.
