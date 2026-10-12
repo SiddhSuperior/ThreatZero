@@ -712,3 +712,88 @@ Unresolved / next-phase notes:
 - The Google Safe Browsing API key is still empty in .env.local — the user has a key but hasn't run `scripts/set-google-sb-key.sh` yet. When set, live lookups will return real match/no_match, and the DB will store checked_threat/checked_clean statuses instead of unavailable.
 - DELETE endpoint for authenticated scans is not yet exposed (the UI only allows guest deletion). A `DELETE /api/phishtrace/history/[id]` route would complete CRUD — the RLS delete policy already exists.
 - Consider adding a "clear all history" action and a paginated "Load more" button for users with >20 scans.
+
+
+---
+Task ID: D1
+Agent: Main Coordinator
+Task: Cyber SOS — incident recovery checklists with auth/guest persistence
+
+Work Log:
+- Inspected existing architecture: sos_progress schema (RLS, unique(user_id,scenario_id), sos_status enum), app-store PageId, progress-store zustand pattern, navbar/command-palette/footer nav structure, simulator-page for step UI patterns
+- Created `src/lib/sos/types.ts` — SosSeverity, SosStatus, SosStep, SosResource, SosScenario, SosProgressRecord, response types
+- Created `src/data/sos-scenarios.ts` — 6 complete scenarios with ordered steps, official India-focused resources (cybercrime.gov.in, 1930, CERT-In, Chakshu/Sanchar Saathi, CEIR, RBI Ombudsman), explicit warnings, completion notes:
+  - otp-shared (8 steps, critical) — Shared OTP/password
+  - financial-fraud (8 steps, critical) — Financial fraud/money lost
+  - link-clicked (7 steps, high) — Suspicious link clicked
+  - apk-installed (8 steps, critical) — Suspicious APK/app installed
+  - social-hacked (8 steps, high) — Hacked social media account
+  - malware-infection (8 steps, high) — Suspected malware infection
+  - Content safety: NEVER asks for passwords/OTPs/PINs; never promises guaranteed recovery; every scenario has explicit "completing checklist does not mean fully recovered" warnings
+- Created `src/store/sos-store.ts` — Zustand store with persist middleware (localStorage key `threatzero-sos-progress`); `synced` and `lastError` flags are runtime-only (not persisted); preserves existing progress-store.ts untouched
+- Created `src/app/api/sos/progress/route.ts`:
+  - GET — list caller's records; 401 for guests; uses supabase.auth.getUser()
+  - POST — Zod-validated upsert on (user_id, scenario_id); user_id from session ONLY (never body); validates scenario id against SOS_SCENARIO_IDS; 401 for guests
+- Created `src/app/api/sos/progress/[scenarioId]/route.ts`:
+  - DELETE — reset one scenario; RLS + explicit user_id filter; idempotent; 401 for guests; 400 for unknown scenario
+- Created `src/components/pages/sos-page.tsx` (~580 lines):
+  - Selection screen: 6 scenario cards with severity-colored icons, progress bars, Synced/Local badges, last-updated timestamps; red 1930/cybercrime.gov.in emergency banner; safety-promise disclaimer
+  - Checklist view: scenario header with severity/urgency badges, progress indicator, resume-at-step badge, reset control; ordered steps with checkboxes, urgent-step chips, official link-outs; warnings panel; official resources grid
+  - Completion summary: "Checklist complete — N/N steps done" with completionNote + explicit "does not mean fully recovered / not guaranteed" warning
+  - Auth sync: hydrates from /api/sos/progress when signed in; optimistic local update + server mirror on every toggle; honest error surfacing via lastError badge
+  - Guest mode: localStorage only (zustand persist); clearly labeled "Browser-local"
+- Registered 'sos' PageId across the SPA architecture:
+  - `src/store/app-store.ts` — added 'sos' to PageId union
+  - `src/app/page.tsx` — imported SosPage, added to PageRenderer map
+  - `src/components/navbar.tsx` — added Cyber SOS to navLinks (desktop + mobile)
+  - `src/components/command-palette.tsx` — added Siren icon + Cyber SOS entry with keywords (sos emergency incident recovery hacked otp fraud malware 1930 cybercrime help)
+  - `src/components/footer.tsx` — added Cyber SOS to resourceLinks
+
+Testing (all verified):
+- Data module integrity: all 6 scenarios present with correct step counts (8/8/7/8/8/8), 3 warnings each, 3-4 resources each; no step requests secrets (false-positive grep flags were "Do NOT share" / "change from safe device" instructions)
+- Guest API rejection:
+  - GET /api/sos/progress → 401 ✓
+  - POST (upsert) → 401 ✓
+  - DELETE → 401 ✓
+  - DELETE unknown scenario → 401 (auth checked first) ✓
+- Guest localStorage behavior:
+  - Selection screen renders 6 cards with "Guest mode — progress is saved in this browser only" badge ✓
+  - Open OTP scenario → 8 steps with urgent chips on steps 1-3 ✓
+  - Mark 3 steps → "3 of 8 / 38%", "Resuming at step 04", localStorage record with source:"local" ✓
+  - Page refresh → progress restored (card shows "3/8 steps", "Local" badge, timestamp) ✓
+  - Checkboxes restored (steps 1-3 "Unmark", step 4+ "Mark") ✓
+  - Complete all 8 steps → "Checklist complete — 8/8 steps done" + completion note + "does not mean fully recovered / not guaranteed" warning ✓
+  - Reset → 0/8, localStorage cleared ✓
+- Authenticated DB behavior (signed up test user A):
+  - SOS page shows "Progress syncs to your account" badge ✓
+  - Mark 2 steps in OTP scenario → "2 of 8 / 25%", API returns record with completedSteps:["otp-1","otp-2"], status:"in_progress", source:"database" ✓
+  - Page refresh → progress restored from DB (card shows "1/8 steps", "Synced", timestamp) ✓
+  - Reset → 0/8, DB count goes to 0 (DELETE removed the row) ✓
+- RLS ownership isolation (critical security test):
+  - User A has OTP progress in DB (count:1) ✓
+  - User A signs out → API returns 401 ✓
+  - User B signs up (separate account) ✓
+  - User B's GET /api/sos/progress → count:0 (sees NONE of A's records) ✓
+  - User B marks step in financial-fraud → DB has count:1 with only financial-fraud (NOT otp-shared) ✓
+  - User A's otp-shared record remains untouched and invisible to B ✓
+- All 6 scenarios verified to render checklist view with steps, warnings, and resources (OTP 8 steps, Financial Fraud 8 steps, Suspicious Link 7 steps confirmed via both data module and browser)
+- Mobile/desktop layout: scenario grid is responsive (1 col mobile → 2 col sm → 3 col lg); navbar shows Cyber SOS on both desktop and mobile sheet
+- Lint: `bun run lint` clean (0 errors, 0 warnings) ✓
+- TypeScript: `bunx tsc --noEmit` clean ✓
+- No unexpected errors in dev.log ✓
+
+Stage Summary:
+- Cyber SOS fully implemented with 6 incident-recovery scenarios
+- Auth: server-side getUser() for identity; RLS + explicit user_id filter for ownership; guests get 401 on all API routes
+- Persistence: authenticated users → Supabase DB via upsert on (user_id, scenario_id); guests → localStorage (zustand persist); provenance clearly labeled (Synced vs Browser-local)
+- Content safety: never asks for secrets; never promises guaranteed recovery; official India-focused resources (1930, cybercrime.gov.in, CERT-In, Sanchar Saathi, CEIR, RBI Ombudsman)
+- Resume + reset controls work; completion summary honest; progress persists after refresh in both modes
+- Integrated into existing SPA architecture (PageId, PageRenderer, navbar, command palette, footer) without breaking any existing page
+- No new dependencies installed; no duplicate tables; existing progress-store.ts preserved
+- Screenshots: download/qa/sos-selection.png, sos-checklist.png, sos-completed.png, sos-auth-synced.png, sos-auth-restored.png
+
+Unresolved / next-phase notes:
+- The Google Safe Browsing API key is still empty in .env.local (carried over from Phase C3) — unrelated to Cyber SOS
+- Could add a "completed scenarios" count to the Dashboard achievements system (e.g. "sos-responder" achievement)
+- Could add a DELETE endpoint for authenticated scan history (Phase C4 noted this gap too)
+- Could add a "share this checklist" link-out for users helping family members

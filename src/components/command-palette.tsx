@@ -27,6 +27,7 @@ import {
   BookMarked,
   Target,
   Settings,
+  Siren,
 } from 'lucide-react'
 
 interface CommandEntry {
@@ -47,6 +48,7 @@ const commands: CommandEntry[] = [
   { id: 'tools', label: 'Security Tools', description: 'Breach checker, hash tools, and more', icon: Wrench, keywords: 'tools breach hash generator security utility' },
   { id: 'threatmap', label: 'Threat Map', description: 'Live global threat radar', icon: Globe2, keywords: 'threat map radar attacks live global' },
   { id: 'simulator', label: 'Threat Simulator', description: 'Interactive attack scenarios', icon: Target, keywords: 'simulator scenario attack defense decision' },
+  { id: 'sos', label: 'Cyber SOS', description: 'Step-by-step incident recovery checklists', icon: Siren, keywords: 'sos emergency incident recovery hacked otp fraud malware 1930 cybercrime help' },
   { id: 'news', label: 'Cyber News', description: 'Threat intelligence feed', icon: Newspaper, keywords: 'news intelligence cve advisory breach' },
   { id: 'dashboard', label: 'Dashboard', description: 'Security dashboard with stats', icon: LayoutDashboard, keywords: 'dashboard stats charts progress' },
   { id: 'assistant', label: 'AI Assistant', description: 'Chat with AI security assistant', icon: MessageSquare, keywords: 'ai assistant chat bot help' },

@@ -27,6 +27,7 @@ const navLinks: NavLink[] = [
   { id: 'tools', label: 'Security Tools' },
   { id: 'threatmap', label: 'Threat Map' },
   { id: 'simulator', label: 'Simulator' },
+  { id: 'sos', label: 'Cyber SOS' },
   { id: 'news', label: 'News' },
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'assistant', label: 'AI Assistant' },

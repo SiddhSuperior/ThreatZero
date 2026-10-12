@@ -22,6 +22,7 @@ const quickLinks: FooterLink[] = [
 const resourceLinks: FooterLink[] = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'simulator', label: 'Simulator' },
+  { id: 'sos', label: 'Cyber SOS' },
   { id: 'assistant', label: 'AI Assistant' },
   { id: 'about', label: 'About' },
   { id: 'contact', label: 'Contact' },

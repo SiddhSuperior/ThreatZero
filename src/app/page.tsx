@@ -23,6 +23,7 @@ import ThreatMapPage from '@/components/pages/threat-map-page'
 import NewsPage from '@/components/pages/news-page'
 import GlossaryPage from '@/components/pages/glossary-page'
 import SimulatorPage from '@/components/pages/simulator-page'
+import SosPage from '@/components/pages/sos-page'
 import SettingsPage from '@/components/pages/settings-page'
 import { Preloader } from '@/components/preloader'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -45,6 +46,7 @@ function PageRenderer() {
     news: <NewsPage />,
     glossary: <GlossaryPage />,
     simulator: <SimulatorPage />,
+    sos: <SosPage />,
     settings: <SettingsPage />,
   }
 
