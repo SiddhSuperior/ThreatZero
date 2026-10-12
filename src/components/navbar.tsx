@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { CommandPalette } from '@/components/command-palette'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { AccountMenu } from '@/components/auth/account-menu'
 
 interface NavLink {
   id: PageId
@@ -124,6 +125,9 @@ export function Navbar() {
           {/* Theme Toggle */}
           <ThemeToggle />
 
+          {/* Account (Sign In / Avatar) */}
+          <AccountMenu />
+
           {/* Mobile Menu Button */}
           <div className="lg:hidden">
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -171,7 +175,10 @@ export function Navbar() {
                   <div className="neon-line w-full mb-4" />
                   <div className="flex items-center justify-between mb-3 px-2">
                     <span className="text-xs uppercase tracking-wider text-muted-foreground">Theme</span>
-                    <ThemeToggle />
+                    <div className="flex items-center gap-2">
+                      <ThemeToggle />
+                      <AccountMenu />
+                    </div>
                   </div>
                   <Button
                     onClick={() => handleNavClick('phishing')}

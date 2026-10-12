@@ -53,6 +53,7 @@ import {
 } from '@/components/ui/dialog'
 import { useProgressStore } from '@/store/progress-store'
 import { useAppStore } from '@/store/app-store'
+import { SupabaseAccountCard } from '@/components/auth/supabase-account-card'
 import { cn } from '@/lib/utils'
 
 // ─── Types ──────────────────────────────────────────────────
@@ -1198,6 +1199,7 @@ export default function SettingsPage() {
           </div>
 
           <UserProfileCard onToast={fireToast} />
+          <SupabaseAccountCard />
           <AppearanceSection />
           <NotificationsSection onToast={fireToast} />
           <LearningPreferencesSection onToast={fireToast} />

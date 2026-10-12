@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Shield, Lock, Eye, Terminal, Code, Wifi } from 'lucide-react'
 
@@ -59,8 +59,21 @@ function generateParticles(): Particle[] {
 }
 
 export function AnimatedBackground() {
-  const icons = useMemo(() => generateIcons(), [])
-  const particles = useMemo(() => generateParticles(), [])
+  // SSR-safe: start with empty arrays (matching server render), then generate
+  // random positions only on the client after hydration. This prevents the
+  // hydration mismatch caused by Math.random() producing different values on
+  // server vs. client.
+  const [icons, setIcons] = useState<FloatingIcon[]>([])
+  const [particles, setParticles] = useState<Particle[]>([])
+
+  useEffect(() => {
+    // Client-only: generate random icon/particle positions after hydration.
+    // This is the React-recommended pattern for initializing client-only state
+    // that would cause a hydration mismatch if computed during render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIcons(generateIcons())
+    setParticles(generateParticles())
+  }, [])
 
   return (
     <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true">
