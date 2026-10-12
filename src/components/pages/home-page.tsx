@@ -34,6 +34,7 @@ import { useProgressStore } from '@/store/progress-store'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { HomeAuthBanner } from '@/components/auth/home-auth-banner'
 import { features, statistics, securityTips } from '@/data/content'
 import { threatFeed, glossaryTerms } from '@/data/threat-feed'
 import { useUserProgress } from '@/hooks/use-user-progress'
@@ -1187,6 +1188,7 @@ export function HomePage() {
     <main className="relative z-10">
       <ThreatAlertBanner />
       <HeroSection />
+      <HomeAuthBanner />
       <SecurityTipBanner />
       <FeaturesSection />
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8" aria-hidden="true">
