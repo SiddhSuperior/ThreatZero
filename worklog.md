@@ -952,3 +952,50 @@ Unresolved / next-phase notes:
 - Google Safe Browsing API key still empty (carried over from Phase C3)
 - Could add a DELETE endpoint for authenticated scan history (noted in C4)
 - Screenshots: download/qa/e1-home.png, e1-dashboard.png, e1-sos.png, e1-phish.png, e1-auth-dialog.png, e1-home-mobile.png
+
+---
+Task ID: E1-FIX-SUPABASE
+Agent: Main Coordinator
+Task: Fix "Authentication is not available on this server" error — investigate missing Supabase env vars
+
+Work Log:
+- Investigated the "Authentication is not available on this server. You can continue as a guest." message shown in the sign-in dialog. This is the honest graceful-degradation message added in Phase E1 when Supabase env vars are missing.
+- **Root-cause investigation (all verified):**
+  - `.env.local` does NOT exist (ls confirms "No such file or directory")
+  - `.env` exists but contains ONLY `DATABASE_URL=file:/home/z/my-project/db/custom.db` — NO Supabase variables
+  - `.env.example` did not exist (since created)
+  - Searched entire project for JWT-shaped strings (`eyJhbGciOi`) → none found (anon key was never saved anywhere)
+  - Searched git history (30 commits) for any committed env file with Supabase vars → none (correctly gitignored, never committed)
+  - Searched tool-results/, agent-ctx/, all *.md/*.txt/*.sh files → no stored credentials
+  - Verified Supabase project at `https://blzcktanybwfkpgryiig.supabase.co` IS alive: `curl /rest/v1/` → HTTP 401 (project exists, just needs API key)
+- **Code review (4 files) — all correct, no bugs:**
+  - `src/lib/supabase/client.ts`: uses `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (correct names); returns null gracefully when missing
+  - `src/lib/supabase/server.ts`: same correct names; returns null gracefully
+  - `src/lib/supabase/middleware.ts` (proxy): same correct names; skips session refresh when missing
+  - `src/hooks/use-supabase-auth.ts`: handles null client → honest guest state
+  - `src/proxy.ts`: delegates to middleware (unchanged)
+- **Health endpoint test:** `GET /api/health/supabase` → HTTP 500, `ok=false`, `stage=env`, `urlSet=false`, `keySet=false`, error="Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY". This confirms the root cause is environment configuration, not a code bug.
+- **Changes made (configuration tooling, NOT auth logic):**
+  - Created `scripts/set-supabase-keys.sh` — secure interactive configurator (mirrors the existing `set-google-sb-key.sh` pattern): reads URL + publishable key silently with `read -rs` (no echo, no shell history), creates `.env.local` if missing, preserves all existing vars (DATABASE_URL, GOOGLE_SAFE_BROWSING_API_KEY), writes atomically with 0600 perms, shows masked preview only (first 4 chars + length), reminds to restart dev server
+  - Created `.env.example` — template documenting the 3 required variables with exact Supabase dashboard navigation instructions
+  - Fixed `.gitignore`: added `!.env.example` exception so the template is tracked as documentation while `.env*` still ignores all real env files
+- **Auth logic preserved:** Did NOT modify authentication logic, did NOT disable security checks, did NOT switch to mock auth. The graceful-degradation (null client → honest "not available" message) is the CORRECT behavior when env vars are missing — it preserves guest access without faking auth. Once env vars are added, the null branch is never taken and real Supabase auth activates automatically (no code changes needed).
+
+Testing:
+- `bun run lint` → clean ✓
+- `bunx tsc --noEmit` → clean ✓
+- `bun run build` → ✓ Compiled successfully, 9/9 pages generated ✓
+- Dev server: GET / → 200 (graceful guest mode) ✓
+- `/api/health/supabase` → 500 with urlSet=false, keySet=false (confirms root cause) ✓
+- Auth dialog opens (form visible: email, password, "Create Account" button) ✓
+- User report confirms honest error surfaces on sign-in attempt ✓
+
+Stage Summary:
+- **Root cause:** The Supabase environment variables (`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) are MISSING from the project. They were never committed to git (correctly), and the `.env.local` that previously held them no longer exists on disk. The code is correct — this is purely a configuration gap.
+- **Fix path:** The user must provide the two values from their Supabase dashboard (Project Settings → API → Project URL + "anon public" key). Once provided, I will write `.env.local` and restart the dev server — auth, scan-history sync, and Cyber SOS progress sync will all activate automatically.
+- **Tooling delivered:** `scripts/set-supabase-keys.sh` (secure configurator), `.env.example` (template), `.gitignore` exception for the template.
+- **No auth logic changed, no security disabled, no mock auth, guest access preserved.**
+
+Unresolved:
+- The actual Supabase URL + publishable key cannot be recovered from the filesystem — the user must retrieve them from the Supabase dashboard and provide them. The project URL `https://blzcktanybwfkpgryiig.supabase.co` is known and the project is confirmed alive.
+- Once the user provides the values, a dev-server restart is REQUIRED (Next.js inlines `NEXT_PUBLIC_*` vars at server start).
