@@ -170,7 +170,7 @@ export default function AboutPage() {
             <Shield className="h-10 w-10 text-cyan" />
           </div>
         </motion.div>
-        <h1 className="text-4xl font-bold md:text-5xl lg:text-6xl">
+        <h1 className="text-4xl font-bold md:text-5xl lg:text-6xl tracking-tight">
           <span className="gradient-text">About ThreatZero</span>
         </h1>
         <p className="mt-4 text-xl text-muted-foreground md:text-2xl">

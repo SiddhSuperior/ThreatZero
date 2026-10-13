@@ -1042,3 +1042,47 @@ Stage Summary:
 
 Unresolved:
 - Google Safe Browsing API key is still empty (carried over from Phase C3) — live URL reputation lookups remain in "misconfigured" mode. Unrelated to this auth fix.
+
+---
+Task ID: FINAL-POLISH
+Agent: Main Coordinator
+Task: Final UI/UX consistency polish across remaining pages + smoke test
+
+Work Log:
+- Inspected all 16 page components' header/spacing patterns. Most pages already adopted the design system from prior phases (pt-24, tracking-tight, glass cards, input-cyber). Identified the remaining gaps:
+  - about-page.tsx: page title missing `tracking-tight`
+  - contact-page.tsx: page title missing `tracking-tight`; 3 form inputs using ad-hoc styling instead of `.input-cyber`
+  - password-checker.tsx: password input using ad-hoc glass styling instead of `.input-cyber`; show/hide button missing focus-visible ring + aria-label
+- Applied targeted edits (no rewrites):
+  - about-page.tsx: added `tracking-tight` to the "About ThreatZero" h1
+  - contact-page.tsx: added `tracking-tight` to "Get in Touch" h1; replaced 3 ad-hoc input classes with `.input-cyber` (consistent cyan focus glow across all forms)
+  - password-checker.tsx: replaced password input class with `.input-cyber`; added `aria-label="Password to analyze"`; show/hide toggle got `rounded p-1 focus-visible:ring-2 focus-visible:ring-cyan/60`
+- No business logic changed; no Supabase/auth/API/RLS changes; no new dependencies.
+
+Testing (all verified):
+- `bun run lint` → clean ✓
+- `bunx tsc --noEmit` → clean ✓
+- `bun run build` → ✓ Compiled successfully, 9/9 static pages generated ✓
+- Dev server: GET / → 200 ✓
+- agent-browser smoke test across all 9 primary nav pages (Home, Learn, PhishTrace, Password, Quiz, Tools, Cyber SOS, Dashboard, AI Assistant): all render with NO "Runtime Error" / "Application error" / "Missing Supabase" overlay ✓
+- Auth dialog: `unavailableMsg=false`, `authReady=true` (form shows "Create Account" + "Secured by Supabase") ✓
+- PhishTrace: email analysis end-to-end → produces risk findings ✓
+- Cyber SOS: selection screen shows emergency banner (1930) + all 6 scenarios; checklist view shows steps + warnings ✓
+- Responsive: desktop scrollWidth=clientWidth (no horizontal overflow) ✓
+
+Stage Summary:
+- Design system now consistently applied across the full application:
+  - Typography: `tracking-tight` on all page titles
+  - Inputs: `.input-cyber` on auth dialog, PhishTrace URL/email inputs, contact form, password checker, settings (unified cyan focus glow + placeholder color + hover border)
+  - Cards: `.glass` / `.glass-strong` + `.card-shine` / `.card-lift` / `.card-accent` where appropriate
+  - Focus: global `:focus-visible` ring (theme-aware cyan) applies to all interactive elements
+  - Reduced-motion: `prefers-reduced-motion` disables all animations
+  - Accessibility: skip-link, ARIA labels on inputs/buttons/nav, keyboard handlers on clickable cards
+- All existing functionality preserved: Supabase auth (live), PhishTrace (heuristic + Safe Browsing integration), scan history (DB + localStorage), Cyber SOS (6 scenarios + DB/localStorage persistence), all original pages.
+- Production build passes.
+
+Deployment blockers:
+- None for the UI. The only remaining configuration gap (unrelated to this polish) is the Google Safe Browsing API key still being empty — PhishTrace live URL reputation lookups remain in "misconfigured" mode (honest amber state). Supabase auth + DB are fully configured and live.
+- No cron jobs or recurring tasks were created (per instructions).
+
+Screenshots: download/qa/final-home.png, final-auth-dialog.png, final-phish-email.png, final-sos.png, final-sos-checklist.png

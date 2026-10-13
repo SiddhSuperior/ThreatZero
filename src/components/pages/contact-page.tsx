@@ -191,7 +191,7 @@ export default function ContactPage() {
     >
       {/* ─── Header ─────────────────────────────────────────── */}
       <motion.section variants={itemVariants} className="py-6 text-center md:py-10">
-        <h1 className="text-3xl font-bold md:text-5xl">
+        <h1 className="text-3xl font-bold md:text-5xl tracking-tight">
           <span className="gradient-text">Get in Touch</span>
         </h1>
         <p className="mt-3 text-muted-foreground md:text-lg">
@@ -223,7 +223,7 @@ export default function ContactPage() {
                     placeholder="Your full name"
                     value={contactForm.name}
                     onChange={(e) => setContactForm((prev) => ({ ...prev, name: e.target.value }))}
-                    className="border-cyan/20 bg-slate-800/50 placeholder:text-muted-foreground/50 focus-visible:ring-cyan/30"
+                    className="input-cyber"
                   />
                   {contactErrors.name && (
                     <p className="text-xs text-cyber-red">{contactErrors.name}</p>
@@ -241,7 +241,7 @@ export default function ContactPage() {
                     placeholder="you@example.com"
                     value={contactForm.email}
                     onChange={(e) => setContactForm((prev) => ({ ...prev, email: e.target.value }))}
-                    className="border-cyan/20 bg-slate-800/50 placeholder:text-muted-foreground/50 focus-visible:ring-cyan/30"
+                    className="input-cyber"
                   />
                   {contactErrors.email && (
                     <p className="text-xs text-cyber-red">{contactErrors.email}</p>
@@ -287,7 +287,7 @@ export default function ContactPage() {
                     onChange={(e) =>
                       setContactForm((prev) => ({ ...prev, message: e.target.value }))
                     }
-                    className="border-cyan/20 bg-slate-800/50 placeholder:text-muted-foreground/50 focus-visible:ring-cyan/30"
+                    className="input-cyber"
                   />
                   {contactErrors.message && (
                     <p className="text-xs text-cyber-red">{contactErrors.message}</p>

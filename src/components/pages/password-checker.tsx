@@ -464,12 +464,13 @@ export default function PasswordChecker() {
                 placeholder="Type your password here..."
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pr-12 glass border-border/50 focus:border-cyan/50 text-lg font-mono"
+                className="pr-12 input-cyber text-lg font-mono"
                 autoComplete="off"
+                aria-label="Password to analyze"
               />
               <button
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors rounded p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan/60"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 <AnimatePresence mode="wait">
