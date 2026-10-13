@@ -999,3 +999,46 @@ Stage Summary:
 Unresolved:
 - The actual Supabase URL + publishable key cannot be recovered from the filesystem — the user must retrieve them from the Supabase dashboard and provide them. The project URL `https://blzcktanybwfkpgryiig.supabase.co` is known and the project is confirmed alive.
 - Once the user provides the values, a dev-server restart is REQUIRED (Next.js inlines `NEXT_PUBLIC_*` vars at server start).
+
+---
+Task ID: SUPABASE-CONFIG-FIX
+Agent: Main Coordinator
+Task: Configure missing Supabase env vars with user-provided publishable key + verify auth works
+
+Work Log:
+- User provided the Supabase Project URL (https://blzcktanybwfkpgryiig.supabase.co) and publishable key (sb_publishable_…) — the anon/public key designed for browser use, protected by RLS. No service-role key was requested or stored.
+- Wrote `.env.local` (umask 077, chmod 600) with 4 variables:
+  - NEXT_PUBLIC_SUPABASE_URL = <project URL>
+  - NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = <anon key>
+  - GOOGLE_SAFE_BROWSING_API_KEY = (empty placeholder preserved)
+  - DATABASE_URL = file:/home/z/my-project/db/custom.db (preserved from .env)
+- `.env` left untouched (still has DATABASE_URL only). `.gitignore` `.env*` rule confirmed still ignoring `.env.local`.
+- Killed the old dev server and started a fresh `next dev` so Next.js inlines the newly-present NEXT_PUBLIC_* vars into the client bundle.
+- Verified `/api/health/supabase` (sanitized):
+  - HTTP 200
+  - ok = True
+  - auth.reachable = True, auth.keyAccepted = True
+  - tables.allExist = True (profiles, phish_scans, sos_progress all found)
+  - tables.missing = [] (none)
+  - rls.anonSeesZeroRows = True (RLS active — anon cannot read user rows)
+  - durationMs = 2073
+  - hints = "All checks passed."
+- Opened the sign-in dialog via agent-browser: it now shows the Create Account form (email, password, "Create Account" button, Supabase reassurance line) — the "Authentication is not available on this server" message is GONE.
+- Probed Supabase Auth directly (curl POST /auth/v1/signup with the publishable key): signup was accepted, a user record was created. No session returned because email confirmation is enabled (secure default). This confirms the auth path is live end-to-end.
+
+Testing:
+- `bun run lint` → clean ✓
+- `bunx tsc --noEmit` → clean ✓
+- Dev server: GET / → 200 ✓
+- `/api/health/supabase` → HTTP 200, ok=True, all tables exist, RLS active ✓
+- Auth dialog: shows the form, no "unavailable" message ✓
+- Supabase Auth signup probe: accepted ✓
+
+Stage Summary:
+- Supabase configuration is now LIVE. Auth, scan-history persistence (phish_scans), and Cyber SOS progress sync (sos_progress) all activate automatically.
+- The graceful-degradation code from Phase E1 is retained (correct pattern — prevents a crash if env vars are ever missing again), but the null branch is no longer taken because the vars are now present.
+- No auth logic changed, no security checks disabled, no mock auth, no service-role key stored.
+- .env.local is gitignored with 0600 perms.
+
+Unresolved:
+- Google Safe Browsing API key is still empty (carried over from Phase C3) — live URL reputation lookups remain in "misconfigured" mode. Unrelated to this auth fix.
