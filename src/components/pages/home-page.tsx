@@ -351,7 +351,8 @@ function HeroSection() {
           <Button
             onClick={() => setCurrentPage('learn')}
             size="lg"
-            className="bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold px-8 py-6 text-base hover:shadow-lg hover:shadow-cyan/25 hover:glow-cyan-strong transition-all duration-300 w-full sm:w-auto"
+            aria-label="Get Started — begin learning with ThreatZero"
+            className="bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold px-8 py-6 text-base shadow-lg shadow-cyan/20 hover:shadow-cyan/30 hover:glow-cyan-strong transition-all duration-300 w-full sm:w-auto"
           >
             Get Started
             <ArrowRight className="ml-2 h-5 w-5" />
@@ -360,6 +361,7 @@ function HeroSection() {
             onClick={() => setCurrentPage('about')}
             variant="outline"
             size="lg"
+            aria-label="Learn More about ThreatZero"
             className="border-cyan/30 text-cyan hover:bg-cyan/5 hover:border-cyan/50 px-8 py-6 text-base transition-all duration-300 w-full sm:w-auto"
           >
             Learn More
@@ -440,19 +442,19 @@ function FeaturesSection() {
   }
 
   return (
-    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+    <section className="relative py-20 sm:py-24 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="text-center mb-16"
+          className="section-heading"
         >
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
+          <h2 className="text-3xl sm:text-4xl font-bold text-balance">
             Powerful <span className="gradient-text">Security Tools</span>
           </h2>
-          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+          <div className="section-rule" />
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             Everything you need to understand, detect, and prevent cyber threats — all in one platform.
           </p>
@@ -471,6 +473,15 @@ function FeaturesSection() {
               <motion.div key={feature.id} variants={fadeUp}>
                 <Card
                   onClick={() => setCurrentPage(featurePageMap[feature.id] || 'home')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setCurrentPage(featurePageMap[feature.id] || 'home')
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Open ${feature.title}`}
                   className="card-shine glass border-cyan/10 cursor-pointer group hover:border-cyan/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-cyan/5 py-0 overflow-hidden"
                 >
                   {/* Top gradient bar */}
@@ -505,7 +516,7 @@ function FeaturesSection() {
 // ─── Statistics Section ─────────────────────────────────────
 function StatisticsSection() {
   return (
-    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+    <section className="relative py-20 sm:py-24 px-4 sm:px-6 lg:px-8">
       {/* Background accent */}
       <div className="absolute inset-0 bg-gradient-to-b from-cyan/[0.02] via-transparent to-transparent pointer-events-none" />
 
@@ -515,12 +526,12 @@ function StatisticsSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="text-center mb-16"
+          className="section-heading"
         >
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
+          <h2 className="text-3xl sm:text-4xl font-bold text-balance">
             The Threat <span className="gradient-text">Landscape</span>
           </h2>
-          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+          <div className="section-rule" />
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             Understanding the scale of cybersecurity threats is the first step to protecting yourself.
           </p>
@@ -588,19 +599,19 @@ function WhyThreatZeroSection() {
   ]
 
   return (
-    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+    <section className="relative py-20 sm:py-24 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="text-center mb-16"
+          className="section-heading"
         >
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
+          <h2 className="text-3xl sm:text-4xl font-bold text-balance">
             Why <span className="gradient-text">ThreatZero</span>?
           </h2>
-          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+          <div className="section-rule" />
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             We combine AI technology with interactive education to deliver a cybersecurity experience that actually works.
           </p>
@@ -675,7 +686,7 @@ function SecurityChecklistSection() {
   const percentage = Math.round((completedCount / checklistItems.length) * 100)
 
   return (
-    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+    <section className="relative py-20 sm:py-24 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -776,23 +787,23 @@ function ThreatFeedSection() {
   }
 
   return (
-    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+    <section className="relative py-20 sm:py-24 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="text-center mb-12"
+          className="section-heading"
         >
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyber-red/10 border border-cyber-red/20 text-cyber-red text-xs font-medium mb-4">
             <Radio className="h-3 w-3 animate-pulse" />
             LIVE THREAT INTELLIGENCE
           </div>
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
+          <h2 className="text-3xl sm:text-4xl font-bold text-balance">
             Real-Time <span className="gradient-text">Threat Feed</span>
           </h2>
-          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+          <div className="section-rule" />
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             Stay informed about the latest cybersecurity threats and incidents from around the world.
           </p>
@@ -907,23 +918,23 @@ function SecurityGlossarySection() {
   }
 
   return (
-    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+    <section className="relative py-20 sm:py-24 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="text-center mb-12"
+          className="section-heading"
         >
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan/10 border border-cyan/20 text-cyan text-xs font-medium mb-4">
             <BookOpen className="h-3 w-3" />
             KNOWLEDGE BASE
           </div>
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
+          <h2 className="text-3xl sm:text-4xl font-bold text-balance">
             Security <span className="gradient-text">Glossary</span>
           </h2>
-          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+          <div className="section-rule" />
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             Essential cybersecurity terms and concepts explained. Search or filter by category.
           </p>
@@ -1017,7 +1028,7 @@ function CTASection() {
   const { setCurrentPage } = useAppStore()
 
   return (
-    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+    <section className="relative py-20 sm:py-24 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -1108,7 +1119,7 @@ function DemoPreviewSection() {
   ]
 
   return (
-    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+    <section className="relative py-20 sm:py-24 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -1137,6 +1148,15 @@ function DemoPreviewSection() {
             <motion.div key={demo.page} variants={fadeUp}>
               <Card
                 onClick={() => setCurrentPage(demo.page)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setCurrentPage(demo.page)
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label={`Launch ${demo.title}`}
                 className="glass border-cyan/10 cursor-pointer group hover:border-cyan/25 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-cyan/5 py-0 overflow-hidden"
               >
                 {/* Top accent bar */}

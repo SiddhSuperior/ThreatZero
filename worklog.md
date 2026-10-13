@@ -797,3 +797,158 @@ Unresolved / next-phase notes:
 - Could add a "completed scenarios" count to the Dashboard achievements system (e.g. "sos-responder" achievement)
 - Could add a DELETE endpoint for authenticated scan history (Phase C4 noted this gap too)
 - Could add a "share this checklist" link-out for users helping family members
+
+---
+Task ID: E1-Auth
+Agent: Auth UI Polish
+Task: Targeted UI/UX refinement of the 3 ThreatZero auth components (auth-dialog, account-menu, home-auth-banner) — cyber focus glow, password visibility toggle, distinct CTAs, destructive sign-out, stronger home banner.
+
+Work Log:
+- Read tail of worklog.md for prior context (Cyber SOS Phase E complete; auth uses Supabase + useSupabaseAuth hook + AuthDialog open-state pattern)
+- Inspected design system in globals.css: confirmed `.input-cyber` (cyan focus glow via !important), `.avatar-gradient` (gradient border ring), `.glass-strong`, `.gradient-text`, `.glow-cyan-strong`, `.badge-cyber`, cyber color tokens (cyan #00E5FF, cyber-purple, cyber-teal, cyber-green, cyber-red)
+- Inspected shadcn Input + Dialog primitives to confirm how to layer `.input-cyber` (it overrides default ring via !important) and that DialogContent's built-in X close button is present by default (showCloseButton=true) — verified styled and keyboard-accessible
+- auth-dialog.tsx edits (targeted, logic untouched):
+  - Added Eye, EyeOff, ShieldCheck to lucide imports
+  - Added `showPassword` state + password visibility toggle button (type password↔text, aria-label/aria-pressed, focus-visible ring, disabled while pending)
+  - Applied `.input-cyber pl-9 pr-10 h-10` to email + password inputs (replaces default Input styling → consistent cyan focus glow)
+  - Refined mode tabs: added role="tablist"/role="tab"/aria-selected, active state now `bg-cyan/15 text-cyan shadow-[0_0_14px_rgba(0,229,255,0.25)] ring-1 ring-cyan/40`, inactive has hover bg, both have focus-visible:ring-2 ring-cyan/60
+  - Refined error dismiss button: proper inline-flex box, hover bg-cyber-red/10, focus-visible:ring-2 ring-cyber-red/60 (keyboard-accessible)
+  - Refined submit button: stronger hover glow `hover:shadow-[0_0_20px_rgba(0,229,255,0.45),0_0_40px_rgba(0,229,255,0.18)] hover:brightness-110`, explicit disabled:opacity-50 + disabled:cursor-not-allowed + disabled:hover resets
+  - Added switch-mode link focus rings (rounded, ring-cyan/60)
+  - Added subtle secure reassurance line below the switch link: ShieldCheck icon + "Secured by Supabase Auth · Row Level Security" in text-xs text-muted-foreground/80 (honest label, no invented claims)
+- account-menu.tsx edits (logic untouched):
+  - Removed unused `motion, AnimatePresence` import (was dead code; would flag lint)
+  - Added UserPlus import for the Sign Up button icon
+  - Guest state: Sign In changed from ghost→outline variant with `border-cyan/25 text-muted-foreground hover:text-cyan hover:border-cyan/50 hover:bg-cyan/5` (clearly secondary); Sign Up stays gradient primary but gains stronger hover glow + brightness; both now have icons
+  - Mobile ghost LogIn button: added hover:bg-cyan/5 transition-colors
+  - Signed-in trigger button: added `outline-none focus-visible:ring-2 ring-cyan/60` + `aria-haspopup="menu"` (aria-label already present)
+  - Avatar (both in trigger and dropdown header): swapped manual gradient bg for `.avatar-gradient` class (cyan→purple→teal gradient ring, consistent with design system)
+  - Dropdown items (Account Settings, My Dashboard): strengthened hover/focus to `focus:bg-cyan/10 focus:text-cyan hover:bg-cyan/10 hover:text-cyan transition-colors outline-none`
+  - Sign Out item: clearly destructive — `text-cyber-red focus:bg-cyber-red/10 focus:text-cyber-red hover:bg-cyber-red/10 hover:text-cyber-red`
+  - Loading state: added `aria-live="polite" aria-busy="true"` (already centered w-9 h-9)
+  - Added aria-hidden on decorative ChevronDown + status dot
+- home-auth-banner.tsx edits (logic untouched):
+  - Loading state: bumped min-h-[120px]→min-h-[180px] to reduce layout shift vs rendered states; added aria-live="polite"
+  - Authenticated state: avatar swapped to `.avatar-gradient`; heading bumped `text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight`; body text `text-sm sm:text-base`; buttons got hover:border + transition-colors; decorative ShieldCheck/Sparkles marked aria-hidden
+  - Top accent line strengthened: `h-px via-cyan/50` → `h-[2px] via-cyan/70 shadow-[0_0_12px_rgba(0,229,255,0.45)]` on BOTH guest and authenticated states
+  - Guest state heading: `text-lg sm:text-xl` → `text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight`; body `text-sm sm:text-base`; Lock icon container gained subtle `shadow-[0_0_14px_rgba(0,229,255,0.18)]`
+  - Benefits chips: `text-xs text-muted-foreground bg-white/5 border-cyan/10 px-2.5 py-1` → `text-xs font-medium text-foreground/85 bg-cyan/5 border-cyan/20 px-3 py-1.5` with h-3.5 icons (more distinct, better contrast, readable)
+  - Create Account CTA: gained `transition-all duration-200 hover:shadow-[0_0_20px_rgba(0,229,255,0.45),0_0_40px_rgba(0,229,255,0.18)] hover:brightness-110` (clearly primary, glow on hover)
+  - Sign In CTA: gained `transition-colors duration-200` (clearly secondary outline)
+  - Decorative icons marked aria-hidden; no server-time content (no hydration risk — all derived from client-only useSupabaseAuth hook)
+- Verification:
+  - `bun run lint` → clean (0 errors, 0 warnings) ✓
+  - `bunx tsc --noEmit` → clean (no output) ✓
+  - dev.log: GET / 200, no compile errors, no runtime errors ✓
+
+Stage Summary:
+- Files modified (3): src/components/auth/auth-dialog.tsx, src/components/auth/account-menu.tsx, src/components/auth/home-auth-banner.tsx
+- auth-dialog: input-cyber on email/password, password show/hide toggle (Eye/EyeOff), refined mode tabs (active glow + ring), keyboard-accessible error dismiss, stronger submit hover glow + explicit disabled state, secure-by-Supabase reassurance line; dialog X close verified present (default showCloseButton)
+- account-menu: Sign In=outline (secondary), Sign Up=gradient (primary) with icons; avatar uses .avatar-gradient; dropdown hover/focus cyan; Sign Out clearly red/destructive; aria-haspopup="menu" + aria-label on trigger; loading centered with aria-busy; removed dead framer-motion import
+- home-auth-banner: stronger top accent line (h-[2px] + glow), bigger/bolder heading (lg:text-3xl), distinct benefit chips (font-medium, cyan/5 bg), primary CTA gains glow+brightness on hover, secondary CTA outline; authenticated avatar uses .avatar-gradient; loading min-h bumped to 180px to minimize shift; aria-live added
+- No new npm deps (Eye/EyeOff/ShieldCheck/UserPlus already in lucide-react)
+- No auth logic changes (useSupabaseAuth, useAuthErrorParam, initialMode contract, AuthDialog open-state all preserved)
+- No OAuth buttons invented; no security claims invented — only honest label of existing Supabase + RLS tech
+- Lint clean, tsc clean, dev log clean
+
+Unresolved / next-phase notes:
+- None for this task. Could consider (future): OAuth provider buttons if/when Supabase providers are enabled; "forgot password" link; password strength meter on signup (currently just min-length hint).
+
+---
+Task ID: E1-Home
+Agent: Home Page Polish
+Task: Refine the ThreatZero Home page UI/UX — hero CTA prominence, HomeAuthBanner polish, .section-heading unification, section padding rhythm, clickable card keyboard a11y.
+
+Work Log:
+- Read worklog.md tail + full home-page.tsx (1212 lines) + HomeAuthBanner + globals.css to confirm available design-system utilities (.section-heading/.section-rule, .glow-cyan/.glow-cyan-strong, .badge-cyber, .glass-strong, .card-shine, global :focus-visible ring already applies to [role="button"] and [tabindex]≠-1).
+- Discovered HomeAuthBanner already partially polished by a prior agent (2px top accent with glow shadow, bumped heading sizing, hover glow on primary CTA, aria-hidden on decorative icons). Did not regress those — built on top of them.
+- Edited /home/z/my-project/src/components/pages/home-page.tsx with a single MultiEdit of 11 atomic edits:
+  • Hero CTAs: added aria-labels to "Get Started" and "Learn More"; primary CTA now has resting `shadow-lg shadow-cyan/20` (clearly primary via gradient + resting glow) in addition to existing `hover:glow-cyan-strong`. Outline CTA kept clearly secondary.
+  • Verified hero quick-stats strip already uses `.badge-cyber` consistently on all three pills — left untouched.
+  • 5 sections converted to `.section-heading` wrapper + `.section-rule` bar (FeaturesSection, StatisticsSection, WhyThreatZeroSection, ThreatFeedSection, SecurityGlossarySection). Removed the ad-hoc `text-center mb-16/mb-12` + `w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4` + h2 `mb-4` pattern. Kept all existing motion entrance animations (initial/whileInView/transition) and content text unchanged. ThreatFeedSection & SecurityGlossarySection kept their pre-heading badge (LIVE THREAT INTELLIGENCE / KNOWLEDGE BASE) as first child of .section-heading.
+  • All 8 sections with `py-24 px-4 sm:px-6 lg:px-8` converted to `py-20 sm:py-24 px-4 sm:px-6 lg:px-8` for a unified vertical rhythm (FeaturesSection, StatisticsSection, WhyThreatZeroSection, SecurityChecklistSection, ThreatFeedSection, SecurityGlossarySection, CTASection, DemoPreviewSection).
+  • Clickable Card a11y: FeaturesSection Card (6 feature cards) and DemoPreviewSection Card (3 demo cards) both got `role="button"`, `tabIndex={0}`, `aria-label="Open ${feature.title}"` / `aria-label="Launch ${demo.title}"`, and an inline `onKeyDown` handler that fires the same navigation on Enter / Space (with preventDefault on Space to stop page scroll). Global `:focus-visible` ring already covers `[role="button"]` so no extra focus CSS needed. Card primitive already uses rounded-xl (= --radius token), so card radii are consistent.
+- Edited /home/z/my-project/src/components/auth/home-auth-banner.tsx (guest state only — did NOT touch auth logic, openAuth, signOut, loading skeleton, or authenticated welcome):
+  • Banner wrapper: added resting `shadow-lg shadow-cyan/5` so the band reads as a distinct, important CTA (not just another card). Existing 2px top accent bar with `shadow-[0_0_12px_rgba(0,229,255,0.45)]` retained — refined the comment to clarify intent ("prominent top band so this reads as a CTA, not just another card").
+  • Primary "Create Account" CTA: added resting `shadow-md shadow-cyan/20` on top of the existing hover glow + brightness, so it reads as clearly primary at a glance.
+  • Both guest CTAs ("Create Account", "Sign In"): added aria-labels ("Create a new ThreatZero account" / "Sign in to your ThreatZero account") for screen reader clarity.
+  • CTAs already stack on mobile (`flex-col sm:flex-row`) — verified, left untouched.
+  • Preserved the HomeAuthBanner import + `<HomeAuthBanner />` placement in home-page.tsx.
+- Did NOT change imports, data files, navigation logic, AuthDialog, AccountMenu, or auth hooks.
+- Did NOT add new npm dependencies.
+- Did NOT touch Framer Motion animations or introduce any client-only / server-only markup divergence (no Date.now / Math.random / window reads added).
+
+Verification:
+- `cd /home/z/my-project && bun run lint` → clean (0 errors, 0 warnings)
+- `cd /home/z/my-project && bunx tsc --noEmit` → clean (no output)
+- dev.log → all `✓ Compiled …` successful; GET / 200 OK; no runtime/hydration errors observed
+
+Stage Summary:
+- Files modified: src/components/pages/home-page.tsx, src/components/auth/home-auth-banner.tsx
+- Hero primary CTA now reads as clearly primary (gradient + resting cyan glow + stronger hover glow); both hero CTAs carry aria-labels
+- HomeAuthBanner guest band is more prominent: resting outer shadow, retained 2px glowing top accent, primary CTA now has resting shadow + glow (in addition to existing hover glow + brightness), both CTAs aria-labeled
+- 5 sections unified on the `.section-heading` + `.section-rule` design-system pattern (FeaturesSection, StatisticsSection, WhyThreatZeroSection, ThreatFeedSection, SecurityGlossarySection); motion entrance animations and content text preserved
+- All 8 home sections now use `py-20 sm:py-24` for a consistent vertical rhythm
+- All clickable Cards in FeaturesSection + DemoPreviewSection are now keyboard-accessible (role=button, tabIndex=0, Enter/Space handler, aria-label) and inherit the global cyan focus-visible ring
+- Hero stat strip already uses `.badge-cyber` on all pills + `flex-wrap` — verified, no overflow on mobile
+- All Card primitives use rounded-xl (= --radius token); radii remain consistent
+
+Unresolved / next-phase notes:
+- DemoPreviewSection and CTASection still use the ad-hoc centered heading pattern (not in the brief's 5-section list, so intentionally left alone). A future pass could unify those onto `.section-heading` too for full consistency.
+- The 2px top accent bar on HomeAuthBanner guest state and the 1px accent on the hero badge use slightly different gradient opacities (via-cyan/70 vs border-cyan/20). Could be normalized in a future token pass, but the visual hierarchy is intentional (auth banner = more prominent).
+
+---
+Task ID: E1
+Agent: Main Coordinator
+Task: ThreatZero 2.0 UI/UX Upgrade E1 — shared navbar, Home, Dashboard, auth, PhishTrace, Cyber SOS
+
+Work Log:
+- Read full worklog history (Phases 0–D1) and inspected all target files + globals.css design system (~1270 lines of cyber utilities already present)
+- **Critical bug fix (runtime crash)**: `.env.local` with Supabase credentials was missing (only `DATABASE_URL` in `.env`). `createClient()` threw hard → Next.js error overlay "Missing Supabase env vars" blocked the entire app.
+  - Made `src/lib/supabase/client.ts` `createClient()` return `null` instead of throwing; added `isSupabaseConfigured()` helper
+  - Made `src/lib/supabase/server.ts` `createClient()` return `null` instead of throwing
+  - Updated `src/hooks/use-supabase-auth.ts` to handle null client → degrades to honest guest state with "Auth is not configured on this server. You can continue as a guest." message (no crash)
+  - Updated `src/lib/phishtrace/storage.ts` (4 functions) + SOS progress routes (GET/POST/DELETE) + health route to null-check the client and return clean 503/401 instead of 500
+  - `src/lib/supabase/middleware.ts` already handled missing env vars gracefully (unchanged)
+  - Result: app fully usable as guest even when Supabase isn't configured; auth features honest about unavailability
+- **globals.css foundation**: added global `:focus-visible` ring (theme-aware cyan), full `prefers-reduced-motion` media query (disables all animations + Framer loops), `.section-heading` + `.section-rule` consistency helpers, `.skip-link`, `.tz-sr-only`, `.tz-disabled`
+- **page.tsx**: added skip-to-content link + `id="main-content"` on `<main>` for keyboard accessibility
+- **Navbar rewrite**: split 16 nav links into 9 primary (Home, Learn, PhishTrace, Password, Quiz, Tools, Cyber SOS, Dashboard, AI Assistant) + 7 secondary in a "More" dropdown (Glossary, Threat Map, Simulator, News, About, Contact, Settings) — prevents desktop overflow; `aria-current`, `aria-haspopup`, `aria-expanded` on triggers; mobile sheet groups links under "Tools"/"More" headings; SheetClose on CTA
+- **Home page** (subagent + main): section headings unified to `.section-heading` + `.section-rule` (5 sections); section padding rhythm `py-20 sm:py-24`; clickable feature/demo cards got `role="button"` + `tabIndex={0}` + `aria-label` + Enter/Space keyboard handler; hero CTAs got `aria-label` + resting glow on primary
+- **Home auth banner**: stronger prominence — larger heading (`text-xl sm:text-2xl lg:text-3xl`), resting shadow on the band, primary CTA resting glow, benefits chips refined, `aria-label`s on CTAs, `aria-live` on loading skeleton
+- **Auth dialog**: `.input-cyber` on email/password inputs (cyan focus glow); password visibility toggle (Eye/EyeOff); mode tabs got `role="tablist"/"tab"` + `aria-selected` + active glow; error dismiss button keyboard-accessible; submit button disabled state explicit; "Secured by Supabase Auth · Row Level Security" honest reassurance line
+- **Account menu**: removed unused motion import; guest desktop Sign In (outline) + Sign Up (gradient) clearly differentiated; `.avatar-gradient` on trigger + header; dropdown items hover/focus cyan; Sign Out clearly destructive (red); `aria-haspopup`, `aria-live` on loading
+- **Dashboard**: page header badge ("Security Posture Overview") + tracking-tight title + max-w subtitle; stat cards got `.card-lift` + `tabular-nums`; chart titles got captions; recent-activity list got `.scrollbar-cyber` + empty state ("No recent activity yet — start a lesson or scan a URL"); consistent `space-y-8` rhythm
+- **PhishTrace**: RiskGauge score bumped to `text-4xl tabular-nums`; URL input → `.input-cyber` + `aria-label`; email textarea → `.input-cyber` + `aria-label`; scan-history scroll container → `.scrollbar-cyber`; history score chips → `tabular-nums`
+- **Cyber SOS**: ScenarioCard got `.scenario-card-glow` with `--scenario-accent` set to severity color (hover glow matches urgency); existing progress bars / severity badges / synced-local badges preserved
+- **Footer**: already sticky (`mt-auto` on `min-h-screen flex flex-col` wrapper in page.tsx) — verified via getBoundingClientRect (footer.bottom ≈ viewport.height, atBottom:true)
+
+Testing (all verified):
+- `bun run lint` → clean (0 errors, 0 warnings) ✓
+- `bunx tsc --noEmit` → clean ✓
+- `bun run build` → ✓ Compiled successfully in 35.9s; 9/9 static pages generated; all routes present ✓
+- Dev server: all GET / 200, no runtime/hydration errors in dev.log ✓
+- agent-browser QA:
+  - Home: renders hero + navbar + auth banner + footer; NO error overlay (original crash fixed) ✓
+  - Dashboard: "Security Dashboard" + Overall Security Score + Achievements + Weekly Learning Activity + Threat Categories all render ✓
+  - PhishTrace: both tabs (Email Analysis / URL Analysis) render, inputs present ✓
+  - Cyber SOS: emergency banner + "Cyber SOS" heading + 6 scenario cards (Shared OTP, etc.) + 1930/cybercrime.gov.in ✓
+  - Auth dialog: "Create Account" + email/password fields + "Minimum 6 characters" + "Secured by Supabase" — opens without crash ✓
+  - Hydration: 513 components hydrated, 180ms, no console errors ✓
+  - Sticky footer: footer.bottom=576.625 ≈ vh=577, atBottom=true ✓
+  - No horizontal overflow: scrollWidth=clientWidth ✓
+
+Stage Summary:
+- The blocking runtime crash (missing Supabase env vars) is FIXED — app now degrades gracefully to guest mode and shows an honest "auth not configured" message instead of a full-screen error overlay. This was the user's reported error.
+- UI/UX polish applied across all 6 target areas: navbar, Home, Dashboard, auth (dialog + account menu + home banner), PhishTrace, Cyber SOS
+- Accessibility: global focus-visible ring, reduced-motion support, skip-link, ARIA on nav/dialog/cards/inputs, keyboard handlers on clickable cards
+- Consistency: `.section-heading`, `.card-lift`, `.input-cyber`, `.scrollbar-cyber`, `tabular-nums`, `.scenario-card-glow` applied uniformly
+- No functionality changed: all API integrations, auth logic, DB access, risk-scoring, SOS content, navigation preserved
+- No new dependencies added
+- Production build passes
+
+Unresolved / next-phase notes:
+- The Supabase env vars (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) are STILL MISSING from `.env`. The app now survives this gracefully, but auth/DB features (sign in, scan history sync, SOS progress sync) won't work until they're added. The project URL is `https://blzcktanybwfkpgryiig.supabase.co` — the user needs to add the anon (publishable) key from their Supabase dashboard to `.env` or `.env.local`. Once added, auth + DB persistence will activate automatically (no code changes needed).
+- Google Safe Browsing API key still empty (carried over from Phase C3)
+- Could add a DELETE endpoint for authenticated scan history (noted in C4)
+- Screenshots: download/qa/e1-home.png, e1-dashboard.png, e1-sos.png, e1-phish.png, e1-auth-dialog.png, e1-home-mobile.png

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Loader2, Mail, Lock, User, CheckCircle2, AlertCircle, X } from 'lucide-react'
+import { Loader2, Mail, Lock, User, CheckCircle2, AlertCircle, X, Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -40,6 +40,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'signin' }: AuthD
   const [mode, setMode] = useState<'signin' | 'signup'>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [pending, setPending] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
@@ -139,27 +140,33 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'signin' }: AuthD
         </DialogHeader>
 
         {/* Mode tabs */}
-        <div className="flex gap-1 p-1 rounded-lg bg-white/5 border border-cyan/10">
+        <div className="flex gap-1 p-1 rounded-lg bg-white/5 border border-cyan/10" role="tablist" aria-label="Authentication mode">
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === 'signin'}
             onClick={() => switchMode('signin')}
             className={cn(
-              'flex-1 py-2 text-sm font-medium rounded-md transition-all',
+              'flex-1 py-2 text-sm font-medium rounded-md transition-all duration-200 outline-none',
+              'focus-visible:ring-2 focus-visible:ring-cyan/60 focus-visible:ring-offset-0',
               mode === 'signin'
-                ? 'bg-cyan/15 text-cyan'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-cyan/15 text-cyan shadow-[0_0_14px_rgba(0,229,255,0.25)] ring-1 ring-cyan/40'
+                : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
             )}
           >
             Sign In
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === 'signup'}
             onClick={() => switchMode('signup')}
             className={cn(
-              'flex-1 py-2 text-sm font-medium rounded-md transition-all',
+              'flex-1 py-2 text-sm font-medium rounded-md transition-all duration-200 outline-none',
+              'focus-visible:ring-2 focus-visible:ring-cyan/60 focus-visible:ring-offset-0',
               mode === 'signup'
-                ? 'bg-cyan/15 text-cyan'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-cyan/15 text-cyan shadow-[0_0_14px_rgba(0,229,255,0.25)] ring-1 ring-cyan/40'
+                : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
             )}
           >
             Sign Up
@@ -170,7 +177,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'signin' }: AuthD
           <div className="space-y-2">
             <Label htmlFor="auth-email">Email</Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
                 id="auth-email"
                 type="email"
@@ -179,7 +186,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'signin' }: AuthD
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={pending}
                 autoComplete="email"
-                className="pl-9"
+                className="input-cyber pl-9 h-10"
                 required
               />
             </div>
@@ -188,19 +195,33 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'signin' }: AuthD
           <div className="space-y-2">
             <Label htmlFor="auth-password">Password</Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
                 id="auth-password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={pending}
                 autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                className="pl-9"
+                className="input-cyber pl-9 pr-10 h-10"
                 required
                 minLength={6}
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                disabled={pending}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-cyan hover:bg-cyan/10 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-cyan/60 disabled:pointer-events-none disabled:opacity-40"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
             </div>
             {mode === 'signup' && (
               <p className="text-xs text-muted-foreground">
@@ -224,7 +245,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'signin' }: AuthD
                 <button
                   type="button"
                   onClick={() => setFormError(null)}
-                  className="ml-auto text-cyber-red/60 hover:text-cyber-red"
+                  className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-cyber-red/70 hover:text-cyber-red hover:bg-cyber-red/10 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-cyber-red/60"
                   aria-label="Dismiss error"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -249,7 +270,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'signin' }: AuthD
           <Button
             type="submit"
             disabled={pending || loading}
-            className="w-full bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold hover:shadow-lg hover:shadow-cyan/20 disabled:opacity-50"
+            className="w-full bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold h-10 transition-all duration-200 hover:shadow-[0_0_20px_rgba(0,229,255,0.45),0_0_40px_rgba(0,229,255,0.18)] hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:hover:brightness-100"
           >
             {pending ? (
               <>
@@ -272,7 +293,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'signin' }: AuthD
               <button
                 type="button"
                 onClick={() => switchMode('signup')}
-                className="text-cyan hover:underline font-medium"
+                className="text-cyan hover:underline font-medium outline-none focus-visible:ring-2 focus-visible:ring-cyan/60 rounded"
               >
                 Sign up
               </button>
@@ -283,12 +304,18 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'signin' }: AuthD
               <button
                 type="button"
                 onClick={() => switchMode('signin')}
-                className="text-cyan hover:underline font-medium"
+                className="text-cyan hover:underline font-medium outline-none focus-visible:ring-2 focus-visible:ring-cyan/60 rounded"
               >
                 Sign in
               </button>
             </>
           )}
+        </div>
+
+        {/* Secure reassurance line — honest label of the existing tech */}
+        <div className="flex items-center justify-center gap-1.5 pt-1 text-xs text-muted-foreground/80">
+          <ShieldCheck className="h-3 w-3 text-cyan/70" aria-hidden="true" />
+          <span>Secured by Supabase Auth · Row Level Security</span>
         </div>
       </DialogContent>
     </Dialog>

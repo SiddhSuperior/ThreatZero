@@ -8,6 +8,9 @@ import { cookies } from 'next/headers'
  * `setAll` callback is wrapped in try/catch because Server Components
  * cannot set cookies — the `proxy.ts` session refresh handles writes.
  *
+ * If Supabase env vars are missing, returns `null` so route handlers can
+ * respond with a clean 503/401 instead of throwing an unhandled 500.
+ *
  * IMPORTANT: Always verify identity server-side with `supabase.auth.getUser()`
  * (or `getClaims()` in the proxy). Never trust a client-supplied user id.
  *
@@ -20,9 +23,7 @@ export async function createClient() {
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 
   if (!url || !publishableKey) {
-    throw new Error(
-      'Missing Supabase env vars. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env'
-    )
+    return null
   }
 
   return createServerClient(url, publishableKey, {

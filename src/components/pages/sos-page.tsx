@@ -97,7 +97,8 @@ function ScenarioCard({
       whileHover={{ y: -4 }}
       whileTap={{ scale: 0.98 }}
       onClick={onOpen}
-      className="text-left group rounded-xl border border-border/50 glass-strong p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan/60 transition-shadow hover:shadow-lg hover:shadow-cyan/5 w-full"
+      style={{ ['--scenario-accent' as string]: `${sev.color}55` }}
+      className="scenario-card-glow text-left group rounded-xl border border-border/50 glass-strong p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan/60 transition-shadow hover:shadow-lg hover:shadow-cyan/5 w-full"
       aria-label={`Open recovery steps for ${scenario.title}`}
     >
       <div className="flex items-start justify-between gap-3 mb-3">

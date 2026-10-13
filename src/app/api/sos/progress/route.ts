@@ -43,6 +43,12 @@ function rowToRecord(row: SosProgressRow): SosProgressRecord {
 export async function GET() {
   try {
     const supabase = await createClient()
+    if (!supabase) {
+      return NextResponse.json(
+        { ok: false, error: 'Authentication is not configured on this server. You can continue as a guest — progress is saved in your browser only.' },
+        { status: 503 }
+      )
+    }
     const {
       data: { user },
     } = await supabase.auth.getUser()
@@ -96,6 +102,12 @@ const PostSchema = z.object({
 export async function POST(request: Request) {
   try {
     const supabase = await createClient()
+    if (!supabase) {
+      return NextResponse.json(
+        { ok: false, error: 'Authentication is not configured on this server. You can continue as a guest — progress is saved in your browser only.' },
+        { status: 503 }
+      )
+    }
     const {
       data: { user },
     } = await supabase.auth.getUser()

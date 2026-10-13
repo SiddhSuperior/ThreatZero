@@ -1,0 +1,1270 @@
+     1→@import "tailwindcss";
+     2→@import "tw-animate-css";
+     3→
+     4→@custom-variant dark (&:is(.dark *));
+     5→
+     6→@theme inline {
+     7→  --color-background: var(--background);
+     8→  --color-foreground: var(--foreground);
+     9→  --font-sans: var(--font-geist-sans);
+    10→  --font-mono: var(--font-geist-mono);
+    11→  --color-sidebar-ring: var(--sidebar-ring);
+    12→  --color-sidebar-border: var(--sidebar-border);
+    13→  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    14→  --color-sidebar-accent: var(--sidebar-accent);
+    15→  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    16→  --color-sidebar-primary: var(--sidebar-primary);
+    17→  --color-sidebar-foreground: var(--sidebar-foreground);
+    18→  --color-sidebar: var(--sidebar);
+    19→  --color-chart-5: var(--chart-5);
+    20→  --color-chart-4: var(--chart-4);
+    21→  --color-chart-3: var(--chart-3);
+    22→  --color-chart-2: var(--chart-2);
+    23→  --color-chart-1: var(--chart-1);
+    24→  --color-ring: var(--ring);
+    25→  --color-input: var(--input);
+    26→  --color-border: var(--border);
+    27→  --color-destructive: var(--destructive);
+    28→  --color-accent-foreground: var(--accent-foreground);
+    29→  --color-accent: var(--accent);
+    30→  --color-muted-foreground: var(--muted-foreground);
+    31→  --color-muted: var(--muted);
+    32→  --color-secondary-foreground: var(--secondary-foreground);
+    33→  --color-secondary: var(--secondary);
+    34→  --color-primary-foreground: var(--primary-foreground);
+    35→  --color-primary: var(--primary);
+    36→  --color-popover-foreground: var(--popover-foreground);
+    37→  --color-popover: var(--popover);
+    38→  --color-card-foreground: var(--card-foreground);
+    39→  --color-card: var(--card);
+    40→  --radius-sm: calc(var(--radius) - 4px);
+    41→  --radius-md: calc(var(--radius) - 2px);
+    42→  --radius-lg: var(--radius);
+    43→  --radius-xl: calc(var(--radius) + 4px);
+    44→  --color-cyan: #00E5FF;
+    45→  --color-cyan-dark: #00B8D4;
+    46→  --color-neon: #00E5FF;
+    47→  --color-cyber-blue: #3B82F6;
+    48→  --color-cyber-purple: #8B5CF6;
+    49→  --color-cyber-teal: #06B6D4;
+    50→  --color-cyber-green: #22C55E;
+    51→  --color-cyber-amber: #F59E0B;
+    52→  --color-cyber-red: #EF4444;
+    53→  --color-slate-950: #020617;
+    54→  --color-slate-900: #0F172A;
+    55→  --color-slate-800: #1E293B;
+    56→  --color-slate-700: #334155;
+    57→}
+    58→
+    59→:root {
+    60→  --radius: 0.75rem;
+    61→  --background: #020617;
+    62→  --foreground: #e2e8f0;
+    63→  --card: #0F172A;
+    64→  --card-foreground: #e2e8f0;
+    65→  --popover: #0F172A;
+    66→  --popover-foreground: #e2e8f0;
+    67→  --primary: #00E5FF;
+    68→  --primary-foreground: #020617;
+    69→  --secondary: #1E293B;
+    70→  --secondary-foreground: #e2e8f0;
+    71→  --muted: #1E293B;
+    72→  --muted-foreground: #94a3b8;
+    73→  --accent: #8B5CF6;
+    74→  --accent-foreground: #ffffff;
+    75→  --destructive: #EF4444;
+    76→  --border: rgba(0, 229, 255, 0.1);
+    77→  --input: rgba(0, 229, 255, 0.15);
+    78→  --ring: #00E5FF;
+    79→  --chart-1: #00E5FF;
+    80→  --chart-2: #8B5CF6;
+    81→  --chart-3: #22C55E;
+    82→  --chart-4: #F59E0B;
+    83→  --chart-5: #EF4444;
+    84→  --sidebar: #020617;
+    85→  --sidebar-foreground: #e2e8f0;
+    86→  --sidebar-primary: #00E5FF;
+    87→  --sidebar-primary-foreground: #020617;
+    88→  --sidebar-accent: #1E293B;
+    89→  --sidebar-accent-foreground: #e2e8f0;
+    90→  --sidebar-border: rgba(0, 229, 255, 0.1);
+    91→  --sidebar-ring: #00E5FF;
+    92→}
+    93→
+    94→/* Light theme overrides */
+    95→:root.light {
+    96→  --background: #f8fafc;
+    97→  --foreground: #0f172a;
+    98→  --card: #ffffff;
+    99→  --card-foreground: #0f172a;
+   100→  --popover: #ffffff;
+   101→  --popover-foreground: #0f172a;
+   102→  --primary: #0891b2;
+   103→  --primary-foreground: #ffffff;
+   104→  --secondary: #f1f5f9;
+   105→  --secondary-foreground: #0f172a;
+   106→  --muted: #f1f5f9;
+   107→  --muted-foreground: #475569;
+   108→  --accent: #7c3aed;
+   109→  --accent-foreground: #ffffff;
+   110→  --destructive: #dc2626;
+   111→  --border: rgba(8, 145, 178, 0.18);
+   112→  --input: rgba(8, 145, 178, 0.2);
+   113→  --ring: #0891b2;
+   114→  --chart-1: #0891b2;
+   115→  --chart-2: #7c3aed;
+   116→  --chart-3: #16a34a;
+   117→  --chart-4: #d97706;
+   118→  --chart-5: #dc2626;
+   119→  --sidebar: #f8fafc;
+   120→  --sidebar-foreground: #0f172a;
+   121→  --sidebar-primary: #0891b2;
+   122→  --sidebar-primary-foreground: #ffffff;
+   123→  --sidebar-accent: #f1f5f9;
+   124→  --sidebar-accent-foreground: #0f172a;
+   125→  --sidebar-border: rgba(8, 145, 178, 0.18);
+   126→  --sidebar-ring: #0891b2;
+   127→}
+   128→
+   129→/* Light theme glass + grid adjustments */
+   130→.light .glass {
+   131→  background: rgba(255, 255, 255, 0.7);
+   132→  backdrop-filter: blur(12px);
+   133→  border: 1px solid rgba(8, 145, 178, 0.15);
+   134→}
+   135→.light .glass-strong {
+   136→  background: rgba(255, 255, 255, 0.85);
+   137→  backdrop-filter: blur(20px);
+   138→  border: 1px solid rgba(8, 145, 178, 0.2);
+   139→}
+   140→.light .cyber-grid {
+   141→  background-image:
+   142→    linear-gradient(rgba(8, 145, 178, 0.06) 1px, transparent 1px),
+   143→    linear-gradient(90deg, rgba(8, 145, 178, 0.06) 1px, transparent 1px);
+   144→}
+   145→.light ::-webkit-scrollbar-track {
+   146→  background: #f1f5f9;
+   147→}
+   148→.light ::-webkit-scrollbar-thumb {
+   149→  background: rgba(8, 145, 178, 0.35);
+   150→}
+   151→
+   152→@layer base {
+   153→  * {
+   154→    @apply border-border outline-ring/50;
+   155→  }
+   156→  body {
+   157→    @apply bg-background text-foreground;
+   158→  }
+   159→}
+   160→
+   161→/* Custom scrollbar */
+   162→::-webkit-scrollbar {
+   163→  width: 6px;
+   164→}
+   165→::-webkit-scrollbar-track {
+   166→  background: #020617;
+   167→}
+   168→::-webkit-scrollbar-thumb {
+   169→  background: rgba(0, 229, 255, 0.3);
+   170→  border-radius: 3px;
+   171→}
+   172→::-webkit-scrollbar-thumb:hover {
+   173→  background: rgba(0, 229, 255, 0.5);
+   174→}
+   175→
+   176→/* Glow effects */
+   177→.glow-cyan {
+   178→  box-shadow: 0 0 20px rgba(0, 229, 255, 0.3), 0 0 40px rgba(0, 229, 255, 0.1);
+   179→}
+   180→.glow-purple {
+   181→  box-shadow: 0 0 20px rgba(139, 92, 246, 0.3), 0 0 40px rgba(139, 92, 246, 0.1);
+   182→}
+   183→.glow-green {
+   184→  box-shadow: 0 0 20px rgba(34, 197, 94, 0.3), 0 0 40px rgba(34, 197, 94, 0.1);
+   185→}
+   186→.glow-red {
+   187→  box-shadow: 0 0 20px rgba(239, 68, 68, 0.3), 0 0 40px rgba(239, 68, 68, 0.1);
+   188→}
+   189→
+   190→.text-glow-cyan {
+   191→  text-shadow: 0 0 10px rgba(0, 229, 255, 0.5), 0 0 20px rgba(0, 229, 255, 0.3);
+   192→}
+   193→.text-glow-purple {
+   194→  text-shadow: 0 0 10px rgba(139, 92, 246, 0.5), 0 0 20px rgba(139, 92, 246, 0.3);
+   195→}
+   196→
+   197→/* Glass morphism */
+   198→.glass {
+   199→  background: rgba(15, 23, 42, 0.6);
+   200→  backdrop-filter: blur(12px);
+   201→  border: 1px solid rgba(0, 229, 255, 0.1);
+   202→}
+   203→.glass-strong {
+   204→  background: rgba(15, 23, 42, 0.8);
+   205→  backdrop-filter: blur(20px);
+   206→  border: 1px solid rgba(0, 229, 255, 0.15);
+   207→}
+   208→
+   209→/* Gradient text */
+   210→.gradient-text {
+   211→  background: linear-gradient(135deg, #00E5FF, #8B5CF6);
+   212→  -webkit-background-clip: text;
+   213→  -webkit-text-fill-color: transparent;
+   214→  background-clip: text;
+   215→}
+   216→.gradient-text-alt {
+   217→  background: linear-gradient(135deg, #06B6D4, #3B82F6);
+   218→  -webkit-background-clip: text;
+   219→  -webkit-text-fill-color: transparent;
+   220→  background-clip: text;
+   221→}
+   222→
+   223→/* Animated gradient border */
+   224→.gradient-border {
+   225→  position: relative;
+   226→  border-radius: 0.75rem;
+   227→}
+   228→.gradient-border::before {
+   229→  content: '';
+   230→  position: absolute;
+   231→  inset: -1px;
+   232→  border-radius: inherit;
+   233→  padding: 1px;
+   234→  background: linear-gradient(135deg, #00E5FF, #8B5CF6, #06B6D4);
+   235→  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+   236→  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+   237→  -webkit-mask-composite: xor;
+   238→  mask-composite: exclude;
+   239→}
+   240→
+   241→/* Animated background grid */
+   242→.cyber-grid {
+   243→  background-image: 
+   244→    linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+   245→    linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+   246→  background-size: 60px 60px;
+   247→}
+   248→
+   249→/* Neon line */
+   250→.neon-line {
+   251→  height: 2px;
+   252→  background: linear-gradient(90deg, transparent, #00E5FF, transparent);
+   253→}
+   254→
+   255→/* Pulse animation for badges */
+   256→@keyframes pulse-glow {
+   257→  0%, 100% { opacity: 1; }
+   258→  50% { opacity: 0.5; }
+   259→}
+   260→.animate-pulse-glow {
+   261→  animation: pulse-glow 2s ease-in-out infinite;
+   262→}
+   263→
+   264→/* Float animation */
+   265→@keyframes float {
+   266→  0%, 100% { transform: translateY(0px); }
+   267→  50% { transform: translateY(-10px); }
+   268→}
+   269→.animate-float {
+   270→  animation: float 3s ease-in-out infinite;
+   271→}
+   272→
+   273→/* Scan line effect */
+   274→@keyframes scanline {
+   275→  0% { transform: translateY(-100%); }
+   276→  100% { transform: translateY(100%); }
+   277→}
+   278→.animate-scanline {
+   279→  animation: scanline 8s linear infinite;
+   280→}
+   281→
+   282→/* Glow pulse for buttons */
+   283→@keyframes glow-pulse {
+   284→  0%, 100% { box-shadow: 0 0 12px rgba(0, 229, 255, 0.25), 0 0 24px rgba(0, 229, 255, 0.08); }
+   285→  50% { box-shadow: 0 0 18px rgba(0, 229, 255, 0.5), 0 0 36px rgba(0, 229, 255, 0.15); }
+   286→}
+   287→.animate-glow-pulse {
+   288→  animation: glow-pulse 2.5s ease-in-out infinite;
+   289→}
+   290→
+   291→/* Cyber spin (loader) */
+   292→@keyframes cyber-spin {
+   293→  to { transform: rotate(360deg); }
+   294→}
+   295→.animate-cyber-spin {
+   296→  animation: cyber-spin 1.2s linear infinite;
+   297→}
+   298→
+   299→/* Bounce-in for cards */
+   300→@keyframes bounce-in {
+   301→  0% { opacity: 0; transform: scale(0.9) translateY(20px); }
+   302→  60% { opacity: 1; transform: scale(1.02) translateY(-4px); }
+   303→  100% { opacity: 1; transform: scale(1) translateY(0); }
+   304→}
+   305→.animate-bounce-in {
+   306→  animation: bounce-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+   307→}
+   308→
+   309→/* Shimmer skeleton */
+   310→@keyframes shimmer {
+   311→  0% { background-position: -200% 0; }
+   312→  100% { background-position: 200% 0; }
+   313→}
+   314→.shimmer {
+   315→  background: linear-gradient(90deg, rgba(0,229,255,0.05) 0%, rgba(0,229,255,0.18) 50%, rgba(0,229,255,0.05) 100%);
+   316→  background-size: 200% 100%;
+   317→  animation: shimmer 1.6s linear infinite;
+   318→}
+   319→
+   320→/* Slide-in from right (toast-like) */
+   321→@keyframes slide-in-right {
+   322→  from { opacity: 0; transform: translateX(40px); }
+   323→  to { opacity: 1; transform: translateX(0); }
+   324→}
+   325→.animate-slide-in-right {
+   326→  animation: slide-in-right 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+   327→}
+   328→
+   329→/* Typewriter caret */
+   330→@keyframes caret-blink {
+   331→  0%, 50% { opacity: 1; }
+   332→  51%, 100% { opacity: 0; }
+   333→}
+   334→.animate-caret {
+   335→  animation: caret-blink 1s steps(1) infinite;
+   336→}
+   337→
+   338→/* Glow ring around focusable elements */
+   339→.focus-glow:focus-visible {
+   340→  outline: none;
+   341→  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px rgba(0, 229, 255, 0.6);
+   342→}
+   343→
+   344→/* Animated underline for links */
+   345→.link-underline {
+   346→  position: relative;
+   347→}
+   348→.link-underline::after {
+   349→  content: '';
+   350→  position: absolute;
+   351→  left: 0;
+   352→  bottom: -2px;
+   353→  width: 0;
+   354→  height: 1px;
+   355→  background: linear-gradient(90deg, #00E5FF, #8B5CF6);
+   356→  transition: width 0.3s ease;
+   357→}
+   358→.link-underline:hover::after {
+   359→  width: 100%;
+   360→}
+   361→
+   362→/* Card hover lift */
+   363→.card-lift {
+   364→  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+   365→}
+   366→.card-lift:hover {
+   367→  transform: translateY(-4px);
+   368→  box-shadow: 0 12px 32px rgba(0, 229, 255, 0.12), 0 0 0 1px rgba(0, 229, 255, 0.2);
+   369→}
+   370→
+   371→/* Gradient top accent bar */
+   372→.card-accent {
+   373→  position: relative;
+   374→  overflow: hidden;
+   375→}
+   376→.card-accent::before {
+   377→  content: '';
+   378→  position: absolute;
+   379→  top: 0;
+   380→  left: 0;
+   381→  right: 0;
+   382→  height: 2px;
+   383→  background: linear-gradient(90deg, transparent, #00E5FF, #8B5CF6, transparent);
+   384→  opacity: 0.7;
+   385→}
+   386→
+   387→/* Preloader */
+   388→.preloader-overlay {
+   389→  position: fixed;
+   390→  inset: 0;
+   391→  z-index: 9999;
+   392→  display: flex;
+   393→  align-items: center;
+   394→  justify-content: center;
+   395→  background: #020617;
+   396→  transition: opacity 0.5s ease, visibility 0.5s ease;
+   397→}
+   398→.preloader-overlay.hidden {
+   399→  opacity: 0;
+   400→  visibility: hidden;
+   401→  pointer-events: none;
+   402→}
+   403→
+   404→/* Cyber pulse ring */
+   405→@keyframes ring-pulse {
+   406→  0% { transform: scale(0.95); opacity: 0.8; }
+   407→  100% { transform: scale(1.6); opacity: 0; }
+   408→}
+   409→.ring-pulse::before,
+   410→.ring-pulse::after {
+   411→  content: '';
+   412→  position: absolute;
+   413→  inset: 0;
+   414→  border-radius: inherit;
+   415→  border: 2px solid rgba(0, 229, 255, 0.5);
+   416→  animation: ring-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+   417→}
+   418→.ring-pulse::after {
+   419→  animation-delay: 1s;
+   420→}
+   421→
+   422→/* Marquee */
+   423→@keyframes marquee {
+   424→  from { transform: translateX(0); }
+   425→  to { transform: translateX(-50%); }
+   426→}
+   427→.animate-marquee {
+   428→  animation: marquee 30s linear infinite;
+   429→}
+   430→
+   431→/* Hide scrollbar utility */
+   432→.no-scrollbar::-webkit-scrollbar {
+   433→  display: none;
+   434→}
+   435→.no-scrollbar {
+   436→  -ms-overflow-style: none;
+   437→  scrollbar-width: none;
+   438→}
+   439→
+   440→/* ─── R3-B Polish: New utility classes ───────────────────────── */
+   441→
+   442→/* Subtle diagonal shine that sweeps across the card on hover */
+   443→.card-shine {
+   444→  position: relative;
+   445→  overflow: hidden;
+   446→}
+   447→.card-shine::before {
+   448→  content: '';
+   449→  position: absolute;
+   450→  top: 0;
+   451→  left: -75%;
+   452→  width: 50%;
+   453→  height: 100%;
+   454→  background: linear-gradient(
+   455→    115deg,
+   456→    transparent 0%,
+   457→    rgba(0, 229, 255, 0.15) 50%,
+   458→    transparent 100%
+   459→  );
+   460→  transform: skewX(-18deg);
+   461→  pointer-events: none;
+   462→  opacity: 0;
+   463→  transition: opacity 0.6s ease, left 0.6s ease;
+   464→  z-index: 1;
+   465→}
+   466→.card-shine:hover::before {
+   467→  opacity: 1;
+   468→  left: 125%;
+   469→}
+   470→
+   471→/* Stronger cyan glow for emphasis on hover/focus */
+   472→.glow-cyan-strong {
+   473→  box-shadow: 0 0 30px rgba(0, 229, 255, 0.5), 0 0 60px rgba(0, 229, 255, 0.2);
+   474→}
+   475→
+   476→/* Stronger purple glow */
+   477→.glow-purple-strong {
+   478→  box-shadow: 0 0 30px rgba(139, 92, 246, 0.5), 0 0 60px rgba(139, 92, 246, 0.2);
+   479→}
+   480→
+   481→/* Animated gradient text — background position drifts slowly */
+   482→.text-gradient-animated {
+   483→  background: linear-gradient(135deg, #00E5FF, #8B5CF6, #06B6D4, #00E5FF);
+   484→  background-size: 200% 200%;
+   485→  -webkit-background-clip: text;
+   486→  -webkit-text-fill-color: transparent;
+   487→  background-clip: text;
+   488→  animation: gradient-shift 5s ease infinite;
+   489→}
+   490→@keyframes gradient-shift {
+   491→  0% { background-position: 0% 50%; }
+   492→  50% { background-position: 100% 50%; }
+   493→  100% { background-position: 0% 50%; }
+   494→}
+   495→
+   496→/* Pulsing cyan border */
+   497→.border-pulse-cyan {
+   498→  border: 1px solid rgba(0, 229, 255, 0.2);
+   499→  animation: border-pulse-cyan 2.5s ease-in-out infinite;
+   500→}
+   501→@keyframes border-pulse-cyan {
+   502→  0%, 100% { border-color: rgba(0, 229, 255, 0.2); }
+   503→  50% { border-color: rgba(0, 229, 255, 0.6); }
+   504→}
+   505→
+   506→/* Cyber grid background that fades top-to-bottom */
+   507→.bg-grid-fade {
+   508→  background-image:
+   509→    linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px),
+   510→    linear-gradient(90deg, rgba(0, 229, 255, 0.04) 1px, transparent 1px);
+   511→  background-size: 50px 50px;
+   512→  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+   513→  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+   514→}
+   515→
+   516→/* Hover-lift-icon — when parent has `group`, child icon scales + rotates */
+   517→.hover-lift-icon {
+   518→  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+   519→}
+   520→.group:hover .hover-lift-icon {
+   521→  transform: scale(1.15) rotate(5deg);
+   522→}
+   523→
+   524→/* Thin scrollbar for scrollable lists */
+   525→.scrollbar-thin {
+   526→  scrollbar-width: thin;
+   527→  scrollbar-color: rgba(0, 229, 255, 0.3) transparent;
+   528→}
+   529→.scrollbar-thin::-webkit-scrollbar {
+   530→  width: 4px;
+   531→  height: 4px;
+   532→}
+   533→.scrollbar-thin::-webkit-scrollbar-track {
+   534→  background: transparent;
+   535→}
+   536→.scrollbar-thin::-webkit-scrollbar-thumb {
+   537→  background: rgba(0, 229, 255, 0.3);
+   538→  border-radius: 2px;
+   539→}
+   540→.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+   541→  background: rgba(0, 229, 255, 0.5);
+   542→}
+   543→
+   544→/* Staggered fade-up using --stagger-i CSS variable */
+   545→@keyframes fade-up-stagger {
+   546→  from {
+   547→    opacity: 0;
+   548→    transform: translateY(12px);
+   549→  }
+   550→  to {
+   551→    opacity: 1;
+   552→    transform: translateY(0);
+   553→  }
+   554→}
+   555→.animate-fade-up-stagger {
+   556→  opacity: 0;
+   557→  animation: fade-up-stagger 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+   558→  animation-delay: calc(var(--stagger-i, 0) * 80ms);
+   559→}
+   560→
+   561→/* Subtle glitch effect for text */
+   562→.glitch-text {
+   563→  position: relative;
+   564→  display: inline-block;
+   565→}
+   566→.glitch-text::before,
+   567→.glitch-text::after {
+   568→  content: attr(data-text);
+   569→  position: absolute;
+   570→  top: 0;
+   571→  left: 0;
+   572→  width: 100%;
+   573→  height: 100%;
+   574→  pointer-events: none;
+   575→  opacity: 0;
+   576→}
+   577→.glitch-text::before {
+   578→  color: #00E5FF;
+   579→  text-shadow: 2px 0 #00E5FF;
+   580→  animation: glitch-anim-1 4s ease-in-out infinite;
+   581→}
+   582→.glitch-text::after {
+   583→  color: #8B5CF6;
+   584→  text-shadow: -2px 0 #8B5CF6;
+   585→  animation: glitch-anim-2 4s ease-in-out infinite;
+   586→}
+   587→@keyframes glitch-anim-1 {
+   588→  0%, 90%, 100% { opacity: 0; transform: translate(0); clip-path: inset(0 0 0 0); }
+   589→  92% { opacity: 0.8; transform: translate(-2px, 0); clip-path: inset(20% 0 40% 0); }
+   590→  94% { opacity: 0.8; transform: translate(2px, 0); clip-path: inset(60% 0 10% 0); }
+   591→  96% { opacity: 0; transform: translate(0); clip-path: inset(0 0 0 0); }
+   592→}
+   593→@keyframes glitch-anim-2 {
+   594→  0%, 90%, 100% { opacity: 0; transform: translate(0); clip-path: inset(0 0 0 0); }
+   595→  93% { opacity: 0.8; transform: translate(2px, 0); clip-path: inset(40% 0 30% 0); }
+   596→  95% { opacity: 0.8; transform: translate(-2px, 0); clip-path: inset(10% 0 70% 0); }
+   597→  97% { opacity: 0; transform: translate(0); clip-path: inset(0 0 0 0); }
+   598→}
+   599→
+   600→/* Small pill badge with cyan border + glass bg */
+   601→.badge-cyber {
+   602→  display: inline-flex;
+   603→  align-items: center;
+   604→  gap: 0.375rem;
+   605→  padding: 0.25rem 0.625rem;
+   606→  border-radius: 9999px;
+   607→  background: rgba(15, 23, 42, 0.6);
+   608→  backdrop-filter: blur(8px);
+   609→  border: 1px solid rgba(0, 229, 255, 0.25);
+   610→  color: #00E5FF;
+   611→  font-size: 0.75rem;
+   612→  font-weight: 500;
+   613→  text-transform: uppercase;
+   614→  letter-spacing: 0.05em;
+   615→  line-height: 1;
+   616→  white-space: nowrap;
+   617→}
+   618→.light .badge-cyber {
+   619→  background: rgba(255, 255, 255, 0.7);
+   620→  border: 1px solid rgba(8, 145, 178, 0.25);
+   621→  color: #0891b2;
+   622→}
+   623→
+   624→/* ─── R4-B Polish: Advanced detail utilities ──────────────── */
+   625→
+   626→/* Card with subtle cyan glow on hover (combine with card-lift) */
+   627→.card-glow-cyan {
+   628→  transition: box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease;
+   629→}
+   630→.card-glow-cyan:hover {
+   631→  box-shadow: 0 0 24px rgba(0, 229, 255, 0.15), 0 8px 32px rgba(0, 229, 255, 0.08);
+   632→  border-color: rgba(0, 229, 255, 0.35);
+   633→}
+   634→
+   635→/* Card with subtle purple glow on hover */
+   636→.card-glow-purple {
+   637→  transition: box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease;
+   638→}
+   639→.card-glow-purple:hover {
+   640→  box-shadow: 0 0 24px rgba(139, 92, 246, 0.15), 0 8px 32px rgba(139, 92, 246, 0.08);
+   641→  border-color: rgba(139, 92, 246, 0.35);
+   642→}
+   643→
+   644→/* Very subtle text shadow using currentColor for emphasis */
+   645→.text-glow-soft {
+   646→  text-shadow: 0 0 8px color-mix(in srgb, currentColor 30%, transparent);
+   647→}
+   648→
+   649→/* Radial gradient backgrounds fading from colored center to transparent */
+   650→.bg-radial-cyan {
+   651→  background-image: radial-gradient(circle at 50% 50%, rgba(0, 229, 255, 0.05) 0%, transparent 60%);
+   652→}
+   653→.bg-radial-purple {
+   654→  background-image: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.05) 0%, transparent 60%);
+   655→}
+   656→
+   657→/* Shimmer effect that sweeps across text */
+   658→.animate-shimmer-text {
+   659→  background: linear-gradient(
+   660→    90deg,
+   661→    rgba(226, 232, 240, 0.65) 0%,
+   662→    rgba(0, 229, 255, 0.95) 50%,
+   663→    rgba(226, 232, 240, 0.65) 100%
+   664→  );
+   665→  background-size: 200% 100%;
+   666→  -webkit-background-clip: text;
+   667→  -webkit-text-fill-color: transparent;
+   668→  background-clip: text;
+   669→  animation: shimmer-text 3s linear infinite;
+   670→}
+   671→@keyframes shimmer-text {
+   672→  0% { background-position: 200% 0; }
+   673→  100% { background-position: -200% 0; }
+   674→}
+   675→
+   676→/* Static cyan border glow (non-animated) */
+   677→.border-glow-cyan {
+   678→  border: 1px solid rgba(0, 229, 255, 0.3);
+   679→  box-shadow: 0 0 12px rgba(0, 229, 255, 0.2), inset 0 0 12px rgba(0, 229, 255, 0.05);
+   680→}
+   681→
+   682→/* Hover scale utilities */
+   683→.hover-scale-105 {
+   684→  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+   685→}
+   686→.hover-scale-105:hover {
+   687→  transform: scale(1.05);
+   688→}
+   689→
+   690→.hover-rotate-2 {
+   691→  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+   692→}
+   693→.hover-rotate-2:hover {
+   694→  transform: rotate(2deg);
+   695→}
+   696→
+   697→/* Animated gradient border using conic-gradient + rotation */
+   698→.gradient-border-animated {
+   699→  position: relative;
+   700→  border-radius: 0.75rem;
+   701→}
+   702→.gradient-border-animated::before {
+   703→  content: '';
+   704→  position: absolute;
+   705→  inset: -1px;
+   706→  border-radius: inherit;
+   707→  padding: 1px;
+   708→  background: conic-gradient(
+   709→    from 0deg,
+   710→    #00E5FF,
+   711→    #8B5CF6,
+   712→    #06B6D4,
+   713→    #00E5FF
+   714→  );
+   715→  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+   716→  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+   717→  -webkit-mask-composite: xor;
+   718→  mask-composite: exclude;
+   719→  animation: gradient-border-rotate 4s linear infinite;
+   720→  pointer-events: none;
+   721→}
+   722→@keyframes gradient-border-rotate {
+   723→  0% { transform: rotate(0deg); }
+   724→  100% { transform: rotate(360deg); }
+   725→}
+   726→
+   727→/* Badge with pulsing outer glow (combines with badge-cyber) */
+   728→.badge-glow {
+   729→  animation: badge-glow-pulse 2.4s ease-in-out infinite;
+   730→}
+   731→@keyframes badge-glow-pulse {
+   732→  0%, 100% {
+   733→    box-shadow: 0 0 0 0 rgba(0, 229, 255, 0);
+   734→  }
+   735→  50% {
+   736→    box-shadow: 0 0 12px rgba(0, 229, 255, 0.35), 0 0 24px rgba(0, 229, 255, 0.15);
+   737→  }
+   738→}
+   739→
+   740→/* Skeleton loader with cyan-tinted shimmer */
+   741→.skeleton-cyber {
+   742→  background: linear-gradient(
+   743→    90deg,
+   744→    rgba(0, 229, 255, 0.04) 0%,
+   745→    rgba(0, 229, 255, 0.14) 50%,
+   746→    rgba(0, 229, 255, 0.04) 100%
+   747→  );
+   748→  background-size: 200% 100%;
+   749→  animation: shimmer 1.6s linear infinite;
+   750→  border-radius: 0.375rem;
+   751→}
+   752→
+   753→/* Horizontal divider with cyber-themed gradient + subtle glow */
+   754→.divider-cyber {
+   755→  height: 1px;
+   756→  width: 100%;
+   757→  background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.5), transparent);
+   758→  box-shadow: 0 0 8px rgba(0, 229, 255, 0.25);
+   759→  border: 0;
+   760→}
+   761→
+   762→/* Large stat number styling */
+   763→.stat-number {
+   764→  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+   765→  font-variant-numeric: tabular-nums;
+   766→  font-weight: 700;
+   767→  text-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
+   768→}
+   769→
+   770→/* Cyber-themed tooltip styling */
+   771→.tooltip-cyber {
+   772→  position: relative;
+   773→  background: rgba(15, 23, 42, 0.92);
+   774→  backdrop-filter: blur(16px);
+   775→  border: 1px solid rgba(0, 229, 255, 0.35);
+   776→  border-radius: 0.5rem;
+   777→  padding: 0.5rem 0.75rem;
+   778→  font-size: 0.75rem;
+   779→  color: #e2e8f0;
+   780→  box-shadow: 0 0 16px rgba(0, 229, 255, 0.2), 0 8px 24px rgba(0, 0, 0, 0.4);
+   781→  pointer-events: none;
+   782→  white-space: nowrap;
+   783→}
+   784→.tooltip-cyber::after {
+   785→  content: '';
+   786→  position: absolute;
+   787→  bottom: -5px;
+   788→  left: 50%;
+   789→  transform: translateX(-50%) rotate(45deg);
+   790→  width: 8px;
+   791→  height: 8px;
+   792→  background: rgba(15, 23, 42, 0.92);
+   793→  border-right: 1px solid rgba(0, 229, 255, 0.35);
+   794→  border-bottom: 1px solid rgba(0, 229, 255, 0.35);
+   795→}
+   796→
+   797→/* Keyboard key styling */
+   798→.kbd {
+   799→  display: inline-flex;
+   800→  align-items: center;
+   801→  justify-content: center;
+   802→  min-width: 1.25rem;
+   803→  padding: 0.125rem 0.375rem;
+   804→  border-radius: 0.25rem;
+   805→  background: rgba(15, 23, 42, 0.7);
+   806→  backdrop-filter: blur(8px);
+   807→  border: 1px solid rgba(0, 229, 255, 0.2);
+   808→  border-bottom-width: 2px;
+   809→  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+   810→  font-size: 0.6875rem;
+   811→  line-height: 1;
+   812→  color: #94a3b8;
+   813→  box-shadow: 0 1px 0 rgba(0, 229, 255, 0.1), 0 2px 4px rgba(0, 0, 0, 0.3);
+   814→  user-select: none;
+   815→}
+   816→
+   817→/* ─── R5-B Polish: Settings + form utility classes ────────── */
+   818→
+   819→/* Custom cyber switch — slate track, cyan glow when checked, white thumb */
+   820→.switch-cyber {
+   821→  /* track overrides */
+   822→  background: rgba(30, 41, 59, 0.8) !important;
+   823→  border-color: rgba(0, 229, 255, 0.15) !important;
+   824→  transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease !important;
+   825→}
+   826→.switch-cyber[data-state='checked'] {
+   827→  background: linear-gradient(135deg, rgba(0, 229, 255, 0.85), rgba(6, 182, 212, 0.85)) !important;
+   828→  border-color: rgba(0, 229, 255, 0.55) !important;
+   829→  box-shadow: 0 0 12px rgba(0, 229, 255, 0.35), 0 0 24px rgba(0, 229, 255, 0.15);
+   830→}
+   831→.switch-cyber[data-state='unchecked'] {
+   832→  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+   833→}
+   834→/* Thumb — already styled by shadcn; ensure white with subtle shadow on dark bg */
+   835→.switch-cyber [data-slot='switch-thumb'] {
+   836→  background: #ffffff !important;
+   837→  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0, 229, 255, 0.1);
+   838→}
+   839→
+   840→/* Light theme: dimmer track, no glow on checked */
+   841→.light .switch-cyber {
+   842→  background: rgba(241, 245, 249, 0.9) !important;
+   843→  border-color: rgba(8, 145, 178, 0.2) !important;
+   844→}
+   845→.light .switch-cyber[data-state='checked'] {
+   846→  background: linear-gradient(135deg, rgba(8, 145, 178, 0.85), rgba(6, 182, 212, 0.85)) !important;
+   847→  border-color: rgba(8, 145, 178, 0.55) !important;
+   848→  box-shadow: 0 0 12px rgba(8, 145, 178, 0.3);
+   849→}
+   850→
+   851→/* Custom cyber radio — cyan ring with filled dot when selected */
+   852→.radio-cyber {
+   853→  border-color: rgba(0, 229, 255, 0.4) !important;
+   854→  background: rgba(15, 23, 42, 0.6) !important;
+   855→  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+   856→}
+   857→.radio-cyber[data-state='checked'] {
+   858→  border-color: #00E5FF !important;
+   859→  box-shadow: 0 0 10px rgba(0, 229, 255, 0.4), 0 0 20px rgba(0, 229, 255, 0.15);
+   860→}
+   861→.radio-cyber[data-state='checked'] > [data-slot='radio-group-indicator'] > svg {
+   862→  fill: #00E5FF !important;
+   863→  color: #00E5FF !important;
+   864→  filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.6));
+   865→}
+   866→.light .radio-cyber {
+   867→  border-color: rgba(8, 145, 178, 0.4) !important;
+   868→  background: rgba(255, 255, 255, 0.6) !important;
+   869→}
+   870→.light .radio-cyber[data-state='checked'] {
+   871→  border-color: #0891b2 !important;
+   872→  box-shadow: 0 0 10px rgba(8, 145, 178, 0.35);
+   873→}
+   874→
+   875→/* Cyber-themed input — glass background, cyan focus glow */
+   876→.input-cyber {
+   877→  background: rgba(2, 6, 23, 0.5) !important;
+   878→  border-color: rgba(0, 229, 255, 0.15) !important;
+   879→  color: #e2e8f0 !important;
+   880→  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease !important;
+   881→}
+   882→.input-cyber::placeholder {
+   883→  color: rgba(148, 163, 184, 0.6) !important;
+   884→}
+   885→.input-cyber:hover {
+   886→  border-color: rgba(0, 229, 255, 0.3) !important;
+   887→}
+   888→.input-cyber:focus-visible,
+   889→.input-cyber:focus {
+   890→  border-color: rgba(0, 229, 255, 0.6) !important;
+   891→  box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.15), 0 0 16px rgba(0, 229, 255, 0.2) !important;
+   892→  outline: none !important;
+   893→}
+   894→.light .input-cyber {
+   895→  background: rgba(255, 255, 255, 0.7) !important;
+   896→  border-color: rgba(8, 145, 178, 0.2) !important;
+   897→  color: #0f172a !important;
+   898→}
+   899→.light .input-cyber:focus-visible,
+   900→.light .input-cyber:focus {
+   901→  border-color: rgba(8, 145, 178, 0.6) !important;
+   902→  box-shadow: 0 0 0 2px rgba(8, 145, 178, 0.15), 0 0 16px rgba(8, 145, 178, 0.2) !important;
+   903→}
+   904→
+   905→/* Danger button — red gradient with red glow on hover */
+   906→.danger-button {
+   907→  background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+   908→  color: #ffffff !important;
+   909→  border: 1px solid rgba(239, 68, 68, 0.5) !important;
+   910→  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(239, 68, 68, 0.1) !important;
+   911→  transition: box-shadow 0.25s ease, transform 0.25s ease, background 0.25s ease !important;
+   912→}
+   913→.danger-button:hover {
+   914→  background: linear-gradient(135deg, #f87171, #ef4444) !important;
+   915→  box-shadow: 0 0 16px rgba(239, 68, 68, 0.5), 0 0 32px rgba(239, 68, 68, 0.2), 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+   916→  transform: translateY(-1px);
+   917→}
+   918→.danger-button:active {
+   919→  transform: translateY(0);
+   920→}
+   921→.danger-button:focus-visible {
+   922→  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px rgba(239, 68, 68, 0.6) !important;
+   923→}
+   924→
+   925→/* Green pulsing glow for success states */
+   926→@keyframes success-pulse-anim {
+   927→  0%, 100% {
+   928→    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0), 0 0 8px rgba(34, 197, 94, 0.3);
+   929→  }
+   930→  50% {
+   931→    box-shadow: 0 0 0 6px rgba(34, 197, 94, 0), 0 0 16px rgba(34, 197, 94, 0.5), 0 0 24px rgba(34, 197, 94, 0.2);
+   932→  }
+   933→}
+   934→.success-pulse {
+   935→  animation: success-pulse-anim 2s ease-in-out infinite;
+   936→}
+   937→
+   938→/* Avatar with gradient border and glass background */
+   939→.avatar-gradient {
+   940→  position: relative;
+   941→  background: rgba(15, 23, 42, 0.6);
+   942→  backdrop-filter: blur(12px);
+   943→  border: 2px solid transparent;
+   944→  background-clip: padding-box;
+   945→  box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.2), 0 0 16px rgba(0, 229, 255, 0.15);
+   946→}
+   947→.avatar-gradient::before {
+   948→  content: '';
+   949→  position: absolute;
+   950→  inset: -2px;
+   951→  border-radius: inherit;
+   952→  padding: 2px;
+   953→  background: linear-gradient(135deg, #00E5FF, #8B5CF6, #06B6D4);
+   954→  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+   955→  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+   956→  -webkit-mask-composite: xor;
+   957→  mask-composite: exclude;
+   958→  pointer-events: none;
+   959→}
+   960→
+   961→/* Active tab styling — cyan bottom border with glow + cyan text */
+   962→.tab-cyber-active {
+   963→  color: #00E5FF !important;
+   964→  border-bottom: 2px solid #00E5FF !important;
+   965→  box-shadow: 0 4px 12px -4px rgba(0, 229, 255, 0.6), inset 0 -1px 0 rgba(0, 229, 255, 0.4);
+   966→  text-shadow: 0 0 8px rgba(0, 229, 255, 0.4);
+   967→}
+   968→.light .tab-cyber-active {
+   969→  color: #0891b2 !important;
+   970→  border-bottom-color: #0891b2 !important;
+   971→  box-shadow: 0 4px 12px -4px rgba(8, 145, 178, 0.6), inset 0 -1px 0 rgba(8, 145, 178, 0.4);
+   972→}
+   973→
+   974→/* Subtle 3D tilt effect on hover */
+   975→.card-hover-tilt {
+   976→  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease, border-color 0.4s ease;
+   977→  transform-style: preserve-3d;
+   978→}
+   979→.card-hover-tilt:hover {
+   980→  transform: perspective(1000px) rotateX(2deg) rotateY(-2deg) translateZ(4px);
+   981→  box-shadow: -8px 8px 24px rgba(0, 0, 0, 0.35), 0 0 16px rgba(0, 229, 255, 0.12);
+   982→}
+   983→
+   984→/* Balanced text wrapping for headings */
+   985→.text-balance {
+   986→  text-wrap: balance;
+   987→}
+   988→
+   989→/* Mesh gradient background — cyan + purple radial gradients blended */
+   990→.bg-mesh-cyber {
+   991→  background-image:
+   992→    radial-gradient(at 20% 20%, rgba(0, 229, 255, 0.12) 0%, transparent 50%),
+   993→    radial-gradient(at 80% 30%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+   994→    radial-gradient(at 60% 80%, rgba(6, 182, 212, 0.08) 0%, transparent 50%),
+   995→    radial-gradient(at 10% 90%, rgba(139, 92, 246, 0.06) 0%, transparent 50%);
+   996→}
+   997→
+   998→/* ─── R6 Polish: Simulator + tier badges + advanced effects ─── */
+   999→
+  1000→/* Tier-colored achievement badges — bronze/silver/gold/platinum */
+  1001→.badge-tier-bronze {
+  1002→  background: linear-gradient(135deg, rgba(205, 127, 50, 0.18), rgba(180, 110, 40, 0.08));
+  1003→  border: 1px solid rgba(205, 127, 50, 0.45);
+  1004→  color: #f0b27a;
+  1005→  box-shadow: 0 0 10px rgba(205, 127, 50, 0.2);
+  1006→}
+  1007→.badge-tier-silver {
+  1008→  background: linear-gradient(135deg, rgba(192, 192, 192, 0.18), rgba(160, 160, 170, 0.08));
+  1009→  border: 1px solid rgba(192, 192, 192, 0.45);
+  1010→  color: #e0e0e8;
+  1011→  box-shadow: 0 0 10px rgba(192, 192, 192, 0.2);
+  1012→}
+  1013→.badge-tier-gold {
+  1014→  background: linear-gradient(135deg, rgba(255, 215, 0, 0.18), rgba(220, 180, 0, 0.08));
+  1015→  border: 1px solid rgba(255, 215, 0, 0.45);
+  1016→  color: #ffd700;
+  1017→  box-shadow: 0 0 12px rgba(255, 215, 0, 0.25);
+  1018→}
+  1019→.badge-tier-platinum {
+  1020→  background: linear-gradient(135deg, rgba(0, 229, 255, 0.18), rgba(139, 92, 246, 0.12));
+  1021→  border: 1px solid rgba(0, 229, 255, 0.5);
+  1022→  color: #7ee8ff;
+  1023→  box-shadow: 0 0 14px rgba(0, 229, 255, 0.3);
+  1024→}
+  1025→
+  1026→/* Terminal scanline overlay — adds horizontal lines for retro CRT effect */
+  1027→.terminal-scanline {
+  1028→  position: relative;
+  1029→}
+  1030→.terminal-scanline::after {
+  1031→  content: '';
+  1032→  position: absolute;
+  1033→  inset: 0;
+  1034→  pointer-events: none;
+  1035→  background-image: repeating-linear-gradient(
+  1036→    0deg,
+  1037→    rgba(0, 229, 255, 0.04) 0px,
+  1038→    rgba(0, 229, 255, 0.04) 1px,
+  1039→    transparent 1px,
+  1040→    transparent 3px
+  1041→  );
+  1042→  mix-blend-mode: overlay;
+  1043→  border-radius: inherit;
+  1044→}
+  1045→
+  1046→/* Subtle circuit-board pattern background */
+  1047→.bg-circuit-board {
+  1048→  background-image:
+  1049→    linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+  1050→    linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+  1051→    radial-gradient(circle at 30% 40%, rgba(0, 229, 255, 0.05), transparent 40%),
+  1052→    radial-gradient(circle at 70% 60%, rgba(139, 92, 246, 0.04), transparent 40%);
+  1053→  background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%;
+  1054→}
+  1055→
+  1056→/* Scenario card with accent-aware glow — set --scenario-accent CSS var */
+  1057→.scenario-card-glow {
+  1058→  position: relative;
+  1059→  isolation: isolate;
+  1060→}
+  1061→.scenario-card-glow::before {
+  1062→  content: '';
+  1063→  position: absolute;
+  1064→  inset: -1px;
+  1065→  border-radius: inherit;
+  1066→  padding: 1px;
+  1067→  background: linear-gradient(
+  1068→    135deg,
+  1069→    var(--scenario-accent, rgba(0, 229, 255, 0.3)) 0%,
+  1070→    transparent 50%,
+  1071→    var(--scenario-accent, rgba(0, 229, 255, 0.15)) 100%
+  1072→  );
+  1073→  -webkit-mask:
+  1074→    linear-gradient(#000 0 0) content-box,
+  1075→    linear-gradient(#000 0 0);
+  1076→  -webkit-mask-composite: xor;
+  1077→  mask-composite: exclude;
+  1078→  opacity: 0;
+  1079→  transition: opacity 0.3s ease;
+  1080→  z-index: -1;
+  1081→}
+  1082→.scenario-card-glow:hover::before {
+  1083→  opacity: 1;
+  1084→}
+  1085→
+  1086→/* Hover-aware text glow for cyan */
+  1087→.hover-glow-text-cyan {
+  1088→  transition: text-shadow 0.3s ease, color 0.3s ease;
+  1089→}
+  1090→.hover-glow-text-cyan:hover {
+  1091→  text-shadow: 0 0 8px rgba(0, 229, 255, 0.6), 0 0 16px rgba(0, 229, 255, 0.3);
+  1092→}
+  1093→
+  1094→/* Cyber scrollbar for inner scroll containers */
+  1095→.scrollbar-cyber {
+  1096→  scrollbar-width: thin;
+  1097→  scrollbar-color: rgba(0, 229, 255, 0.4) transparent;
+  1098→}
+  1099→.scrollbar-cyber::-webkit-scrollbar {
+  1100→  width: 6px;
+  1101→  height: 6px;
+  1102→}
+  1103→.scrollbar-cyber::-webkit-scrollbar-track {
+  1104→  background: rgba(0, 229, 255, 0.05);
+  1105→  border-radius: 3px;
+  1106→}
+  1107→.scrollbar-cyber::-webkit-scrollbar-thumb {
+  1108→  background: linear-gradient(180deg, rgba(0, 229, 255, 0.5), rgba(0, 229, 255, 0.3));
+  1109→  border-radius: 3px;
+  1110→  box-shadow: 0 0 4px rgba(0, 229, 255, 0.4);
+  1111→}
+  1112→.scrollbar-cyber::-webkit-scrollbar-thumb:hover {
+  1113→  background: linear-gradient(180deg, rgba(0, 229, 255, 0.7), rgba(0, 229, 255, 0.5));
+  1114→}
+  1115→
+  1116→/* Animated stat bar — fills from 0 to value with shimmer */
+  1117→.stat-bar-pulse {
+  1118→  position: relative;
+  1119→  overflow: hidden;
+  1120→}
+  1121→.stat-bar-pulse::after {
+  1122→  content: '';
+  1123→  position: absolute;
+  1124→  top: 0;
+  1125→  left: -100%;
+  1126→  width: 50%;
+  1127→  height: 100%;
+  1128→  background: linear-gradient(
+  1129→    90deg,
+  1130→    transparent,
+  1131→    rgba(255, 255, 255, 0.3),
+  1132→    transparent
+  1133→  );
+  1134→  animation: stat-bar-shimmer 2.5s ease-in-out infinite;
+  1135→}
+  1136→@keyframes stat-bar-shimmer {
+  1137→  0% { left: -50%; }
+  1138→  50% { left: 100%; }
+  1139→  100% { left: 100%; }
+  1140→}
+  1141→
+  1142→/* Glitch text effect — for hero title hover */
+  1143→.hero-glitch {
+  1144→  position: relative;
+  1145→  display: inline-block;
+  1146→}
+  1147→.hero-glitch::before,
+  1148→.hero-glitch::after {
+  1149→  content: attr(data-text);
+  1150→  position: absolute;
+  1151→  top: 0;
+  1152→  left: 0;
+  1153→  width: 100%;
+  1154→  height: 100%;
+  1155→  opacity: 0;
+  1156→  pointer-events: none;
+  1157→}
+  1158→.hero-glitch:hover::before {
+  1159→  opacity: 0.7;
+  1160→  color: #00e5ff;
+  1161→  animation: hero-glitch-1 0.4s steps(2, end) infinite;
+  1162→  clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+  1163→}
+  1164→.hero-glitch:hover::after {
+  1165→  opacity: 0.7;
+  1166→  color: #ff00aa;
+  1167→  animation: hero-glitch-2 0.4s steps(2, end) infinite;
+  1168→  clip-path: polygon(0 55%, 100% 55%, 100% 100%, 0 100%);
+  1169→}
+  1170→@keyframes hero-glitch-1 {
+  1171→  0%, 100% { transform: translate(0); }
+  1172→  20% { transform: translate(-2px, 1px); }
+  1173→  40% { transform: translate(1px, -1px); }
+  1174→  60% { transform: translate(-1px, 0); }
+  1175→  80% { transform: translate(2px, 1px); }
+  1176→}
+  1177→@keyframes hero-glitch-2 {
+  1178→  0%, 100% { transform: translate(0); }
+  1179→  20% { transform: translate(2px, -1px); }
+  1180→  40% { transform: translate(-1px, 1px); }
+  1181→  60% { transform: translate(1px, 0); }
+  1182→  80% { transform: translate(-2px, -1px); }
+  1183→}
+  1184→
+  1185→/* Pulse ring — expanding circle for "live" indicators */
+  1186→.pulse-ring {
+  1187→  position: relative;
+  1188→}
+  1189→.pulse-ring::before {
+  1190→  content: '';
+  1191→  position: absolute;
+  1192→  inset: 0;
+  1193→  border-radius: 50%;
+  1194→  border: 2px solid currentColor;
+  1195→  opacity: 0;
+  1196→  animation: pulse-ring-anim 1.8s ease-out infinite;
+  1197→}
+  1198→@keyframes pulse-ring-anim {
+  1199→  0% { transform: scale(1); opacity: 0.7; }
+  1200→  100% { transform: scale(2.4); opacity: 0; }
+  1201→}
+  1202→
+  1203→/* Status dot — tiny pulsing dot for "online" / "live" indicators */
+  1204→.status-dot {
+  1205→  display: inline-block;
+  1206→  width: 8px;
+  1207→  height: 8px;
+  1208→  border-radius: 50%;
+  1209→  background: #10b981;
+  1210→  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+  1211→  animation: status-dot-pulse 1.6s ease-in-out infinite;
+  1212→}
+  1213→.status-dot.status-dot-red { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+  1214→.status-dot.status-dot-cyan { background: #00e5ff; box-shadow: 0 0 8px rgba(0, 229, 255, 0.6); }
+  1215→.status-dot.status-dot-amber { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.6); }
+  1216→@keyframes status-dot-pulse {
+  1217→  0%, 100% { opacity: 1; transform: scale(1); }
+  1218→  50% { opacity: 0.5; transform: scale(0.85); }
+  1219→}
+  1220→
+  1221→/* Smooth reveal for staged content */
+  1222→.fade-slide-in {
+  1223→  animation: fade-slide-in-anim 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  1224→}
+  1225→@keyframes fade-slide-in-anim {
+  1226→  from { opacity: 0; transform: translateY(12px); }
+  1227→  to { opacity: 1; transform: translateY(0); }
+  1228→}
+  1229→
+  1230→/* Code-style inline tag — for terminal labels */
+  1231→.code-tag {
+  1232→  display: inline-flex;
+  1233→  align-items: center;
+  1234→  padding: 1px 6px;
+  1235→  border-radius: 4px;
+  1236→  background: rgba(0, 229, 255, 0.08);
+  1237→  border: 1px solid rgba(0, 229, 255, 0.25);
+  1238→  color: #7ee8ff;
+  1239→  font-family: ui-monospace, SFMono-Regular, monospace;
+  1240→  font-size: 10px;
+  1241→  letter-spacing: 0.04em;
+  1242→}
+  1243→
+  1244→/* Severity tag — colored variants */
+  1245→.severity-critical { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
+  1246→.severity-high     { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); color: #fcd34d; }
+  1247→.severity-medium   { background: rgba(0, 229, 255, 0.15); border: 1px solid rgba(0, 229, 255, 0.4); color: #7ee8ff; }
+  1248→.severity-low      { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+  1249→
+  1250→/* Focus ring for keyboard navigation — cyan glow */
+  1251→.focus-ring-cyan:focus-visible {
+  1252→  outline: 2px solid rgba(0, 229, 255, 0.6);
+  1253→  outline-offset: 2px;
+  1254→  box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.15);
+  1255→}
+  1256→
+  1257→/* Subtle moving grid background for hero sections */
+  1258→.bg-grid-move {
+  1259→  background-image:
+  1260→    linear-gradient(rgba(0, 229, 255, 0.05) 1px, transparent 1px),
+  1261→    linear-gradient(90deg, rgba(0, 229, 255, 0.05) 1px, transparent 1px);
+  1262→  background-size: 40px 40px;
+  1263→  animation: grid-move 20s linear infinite;
+  1264→}
+  1265→@keyframes grid-move {
+  1266→  0% { background-position: 0 0, 0 0; }
+  1267→  100% { background-position: 40px 40px, 40px 40px; }
+  1268→}
+  1269→
+  1270→

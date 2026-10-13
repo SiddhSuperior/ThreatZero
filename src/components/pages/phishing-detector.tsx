@@ -244,7 +244,7 @@ function RiskGauge({ score, icon: Icon }: { score: number; icon: React.ElementTy
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <Icon className="w-6 h-6 mb-1" style={{ color }} />
         <motion.span
-          className="text-3xl font-bold"
+          className="text-4xl font-bold tabular-nums"
           style={{ color }}
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
@@ -628,7 +628,7 @@ function ScanHistoryPanel({
       </div>
 
       {/* Body */}
-      <div className="max-h-80 overflow-y-auto custom-scrollbar">
+      <div className="max-h-80 overflow-y-auto scrollbar-cyber">
         {loading ? (
           <div className="flex items-center justify-center py-8 text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin mr-2" />
@@ -676,7 +676,7 @@ function ScanHistoryPanel({
                     title={`${item.finalScore}/100 · ${item.finalRiskLabel}`}
                   >
                     <span
-                      className="text-sm font-bold leading-none"
+                      className="text-sm font-bold tabular-nums leading-none"
                       style={{ color: meta.color }}
                     >
                       {item.finalScore}
@@ -1033,7 +1033,8 @@ export default function PhishingDetector() {
                     placeholder="Paste the suspicious email content here... (e.g., 'Dear Customer, your account has been compromised. Click here to verify...')"
                     value={emailContent}
                     onChange={(e) => setEmailContent(e.target.value)}
-                    className="min-h-[140px] glass border-border/50 focus:border-cyan/50 resize-none"
+                    aria-label="Email content to analyze"
+                    className="min-h-[140px] input-cyber resize-none"
                   />
                 </div>
 
@@ -1143,7 +1144,8 @@ export default function PhishingDetector() {
                         if (e.key === 'Enter') handleURLAnalysis()
                       }}
                       disabled={urlLoading}
-                      className="pl-10 glass border-border/50 focus:border-cyan/50"
+                      aria-label="URL to analyze"
+                      className="pl-10 input-cyber"
                     />
                   </div>
                 </div>

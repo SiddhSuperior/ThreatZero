@@ -1,0 +1,800 @@
+     1→     1→'use client'
+     2→     2→
+     3→     3→import { useState, useCallback, useEffect, useMemo } from 'react'
+     4→     4→import { motion, AnimatePresence } from 'framer-motion'
+     5→     5→import {
+     6→     6→  Siren,
+     7→     7→  KeyRound,
+     8→     8→  Landmark,
+     9→     9→  MousePointerClick,
+    10→    10→  Smartphone,
+    11→    11→  UserX,
+    12→    12→  Bug,
+    13→    13→  AlertTriangle,
+    14→    14→  AlertOctagon,
+    15→    15→  CheckCircle2,
+    16→    16→  Circle,
+    17→    17→  ArrowLeft,
+    18→    18→  RotateCcw,
+    19→    19→  Clock,
+    20→    20→  ExternalLink,
+    21→    21→  Phone,
+    22→    22→  ShieldAlert,
+    23→    23→  Info,
+    24→    24→  Database,
+    25→    25→  HardDrive,
+    26→    26→  Loader2,
+    27→    27→  ListChecks,
+    28→    28→  PartyPopper,
+    29→    29→  CloudOff,
+    30→    30→} from 'lucide-react'
+    31→    31→import { Card, CardContent } from '@/components/ui/card'
+    32→    32→import { Badge } from '@/components/ui/badge'
+    33→    33→import { Button } from '@/components/ui/button'
+    34→    34→import { Progress } from '@/components/ui/progress'
+    35→    35→import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
+    36→    36→import { useSosStore } from '@/store/sos-store'
+    37→    37→import { SOS_SCENARIOS, getSosScenario } from '@/data/sos-scenarios'
+    38→    38→import type { SosScenario, SosSeverity, SosProgressRecord } from '@/lib/sos/types'
+    39→    39→import { cn } from '@/lib/utils'
+    40→    40→
+    41→    41→// ─── Display helpers ────────────────────────────────────────────────────────
+    42→    42→
+    43→    43→const SEVERITY_META: Record<SosSeverity, { color: string; label: string; icon: React.ElementType }> = {
+    44→    44→  critical: { color: '#EF4444', label: 'Critical', icon: AlertOctagon },
+    45→    45→  high: { color: '#F97316', label: 'High urgency', icon: AlertTriangle },
+    46→    46→  elevated: { color: '#F59E0B', label: 'Stay alert', icon: ShieldAlert },
+    47→    47→}
+    48→    48→
+    49→    49→const SCENARIO_ICONS: Record<string, React.ElementType> = {
+    50→    50→  'otp-shared': KeyRound,
+    51→    51→  'financial-fraud': Landmark,
+    52→    52→  'link-clicked': MousePointerClick,
+    53→    53→  'apk-installed': Smartphone,
+    54→    54→  'social-hacked': UserX,
+    55→    55→  'malware-infection': Bug,
+    56→    56→}
+    57→    57→
+    58→    58→/** Format an ISO timestamp as a compact local date-time. */
+    59→    59→function fmtWhen(iso?: string | null): string {
+    60→    60→  if (!iso) return ''
+    61→    61→  try {
+    62→    62→    return new Date(iso).toLocaleString(undefined, {
+    63→    63→      month: 'short',
+    64→    64→      day: 'numeric',
+    65→    65→      hour: '2-digit',
+    66→    66→      minute: '2-digit',
+    67→    67→    })
+    68→    68→  } catch {
+    69→    69→    return ''
+    70→    70→  }
+    71→    71→}
+    72→    72→
+    73→    73→// ─── Scenario card (selection grid) ────────────────────────────────────────
+    74→    74→
+    75→    75→function ScenarioCard({
+    76→    76→  scenario,
+    77→    77→  record,
+    78→    78→  synced,
+    79→    79→  onOpen,
+    80→    80→}: {
+    81→    81→  scenario: SosScenario
+    82→    82→  record: SosProgressRecord | undefined
+    83→    83→  synced: boolean
+    84→    84→  onOpen: () => void
+    85→    85→}) {
+    86→    86→  const Icon = SCENARIO_ICONS[scenario.id] ?? Siren
+    87→    87→  const sev = SEVERITY_META[scenario.severity]
+    88→    88→  const total = scenario.steps.length
+    89→    89→  const done = record ? record.completedSteps.length : 0
+    90→    90→  const pct = Math.round((done / total) * 100)
+    91→    91→  const isCompleted = record?.status === 'completed'
+    92→    92→
+    93→    93→  return (
+    94→    94→    <motion.button
+    95→    95→      initial={{ opacity: 0, y: 16 }}
+    96→    96→      animate={{ opacity: 1, y: 0 }}
+    97→    97→      whileHover={{ y: -4 }}
+    98→    98→      whileTap={{ scale: 0.98 }}
+    99→    99→      onClick={onOpen}
+   100→   100→      className="text-left group rounded-xl border border-border/50 glass-strong p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan/60 transition-shadow hover:shadow-lg hover:shadow-cyan/5 w-full"
+   101→   101→      aria-label={`Open recovery steps for ${scenario.title}`}
+   102→   102→    >
+   103→   103→      <div className="flex items-start justify-between gap-3 mb-3">
+   104→   104→        <div
+   105→   105→          className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0 border"
+   106→   106→          style={{
+   107→   107→            color: sev.color,
+   108→   108→            borderColor: `${sev.color}45`,
+   109→   109→            backgroundColor: `${sev.color}14`,
+   110→   110→          }}
+   111→   111→        >
+   112→   112→          <Icon className="w-5.5 h-5.5" style={{ color: sev.color }} />
+   113→   113→        </div>
+   114→   114→        <Badge
+   115→   115→          variant="outline"
+   116→   116→          className="text-[10px] px-1.5 py-0 shrink-0"
+   117→   117→          style={{ color: sev.color, borderColor: `${sev.color}50`, backgroundColor: `${sev.color}12` }}
+   118→   118→        >
+   119→   119→          {sev.label}
+   120→   120→        </Badge>
+   121→   121→      </div>
+   122→   122→
+   123→   123→      <h3 className="text-base font-semibold text-foreground mb-1 group-hover:text-cyan transition-colors">
+   124→   124→        {scenario.title}
+   125→   125→      </h3>
+   126→   126→      <p className="text-xs text-muted-foreground leading-relaxed mb-3 line-clamp-2">
+   127→   127→        {scenario.tagline}
+   128→   128→      </p>
+   129→   129→
+   130→   130→      {/* Progress footer */}
+   131→   131→      {record ? (
+   132→   132→        <div className="space-y-1.5">
+   133→   133→          <div className="flex items-center justify-between text-[11px]">
+   134→   134→            <span className={cn('flex items-center gap-1', isCompleted ? 'text-cyber-green' : 'text-cyan')}>
+   135→   135→              {isCompleted ? (
+   136→   136→                <>
+   137→   137→                  <CheckCircle2 className="w-3 h-3" /> Completed
+   138→   138→                </>
+   139→   139→              ) : (
+   140→   140→                <>
+   141→   141→                  <ListChecks className="w-3 h-3" /> {done}/{total} steps
+   142→   142→                </>
+   143→   143→              )}
+   144→   144→            </span>
+   145→   145→            <span className="flex items-center gap-1 text-muted-foreground/60" title={synced ? 'Synced to your account' : 'Saved in this browser only'}>
+   146→   146→              {synced ? <Database className="w-3 h-3" /> : <HardDrive className="w-3 h-3" />}
+   147→   147→              {synced ? 'Synced' : 'Local'}
+   148→   148→            </span>
+   149→   149→          </div>
+   150→   150→          <div className="h-1.5 w-full rounded-full bg-white/5 overflow-hidden">
+   151→   151→            <div
+   152→   152→              className="h-full rounded-full transition-all duration-500"
+   153→   153→              style={{
+   154→   154→                width: `${pct}%`,
+   155→   155→                backgroundColor: isCompleted ? '#22C55E' : 'rgba(0,229,255,0.7)',
+   156→   156→                boxShadow: `0 0 8px ${isCompleted ? '#22C55E' : 'rgba(0,229,255,0.5)'}`,
+   157→   157→              }}
+   158→   158→            />
+   159→   159→          </div>
+   160→   160→          <p className="text-[10px] text-muted-foreground/50 flex items-center gap-1">
+   161→   161→            <Clock className="w-2.5 h-2.5" />
+   162→   162→            {isCompleted ? `Completed ${fmtWhen(record.completedAt ?? record.updatedAt)}` : `Updated ${fmtWhen(record.updatedAt)}`}
+   163→   163→          </p>
+   164→   164→        </div>
+   165→   165→      ) : (
+   166→   166→        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60">
+   167→   167→          <Clock className="w-3 h-3" style={{ color: sev.color }} />
+   168→   168→          {scenario.timeCritical} · {total} steps
+   169→   169→        </div>
+   170→   170→      )}
+   171→   171→    </motion.button>
+   172→   172→  )
+   173→   173→}
+   174→   174→
+   175→   175→// ─── Step row (checklist) ──────────────────────────────────────────────────
+   176→   176→
+   177→   177→function StepRow({
+   178→   178→  scenario,
+   179→   179→  step,
+   180→   180→  index,
+   181→   181→  checked,
+   182→   182→  onToggle,
+   183→   183→}: {
+   184→   184→  scenario: SosScenario
+   185→   185→  step: SosScenario['steps'][number]
+   186→   186→  index: number
+   187→   187→  checked: boolean
+   188→   188→  onToggle: () => void
+   189→   189→}) {
+   190→   190→  return (
+   191→   191→    <motion.li
+   192→   192→      initial={{ opacity: 0, x: -10 }}
+   193→   193→      animate={{ opacity: 1, x: 0 }}
+   194→   194→      transition={{ delay: Math.min(index * 0.05, 0.4) }}
+   195→   195→      className={cn(
+   196→   196→        'rounded-lg border p-4 transition-colors',
+   197→   197→        checked
+   198→   198→          ? 'border-cyber-green/30 bg-cyber-green/5'
+   199→   199→          : 'border-border/50 glass hover:border-cyan/25'
+   200→   200→      )}
+   201→   201→    >
+   202→   202→      <button
+   203→   203→        onClick={onToggle}
+   204→   204→        className="flex items-start gap-3 w-full text-left"
+   205→   205→        aria-pressed={checked}
+   206→   206→        aria-label={`${checked ? 'Unmark' : 'Mark'} step ${index + 1}: ${step.title}`}
+   207→   207→      >
+   208→   208→        {/* Checkbox */}
+   209→   209→        <span
+   210→   210→          className={cn(
+   211→   211→            'mt-0.5 w-5.5 h-5.5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all',
+   212→   212→            checked ? 'border-cyber-green bg-cyber-green/20' : 'border-muted-foreground/40'
+   213→   213→          )}
+   214→   214→          aria-hidden
+   215→   215→        >
+   216→   216→          {checked && <CheckCircle2 className="w-4 h-4 text-cyber-green" />}
+   217→   217→        </span>
+   218→   218→
+   219→   219→        <div className="flex-1 min-w-0">
+   220→   220→          <div className="flex flex-wrap items-center gap-2 mb-1">
+   221→   221→            <span
+   222→   222→              className={cn(
+   223→   223→                'text-[10px] font-mono px-1.5 py-0.5 rounded border',
+   224→   224→                checked ? 'border-cyber-green/40 text-cyber-green' : 'border-cyan/30 text-cyan'
+   225→   225→              )}
+   226→   226→            >
+   227→   227→              {String(index + 1).padStart(2, '0')}
+   228→   228→            </span>
+   229→   229→            <span
+   230→   230→              className={cn(
+   231→   231→                'text-sm font-medium',
+   232→   232→                checked ? 'text-muted-foreground line-through' : 'text-foreground'
+   233→   233→              )}
+   234→   234→            >
+   235→   235→              {step.title}
+   236→   236→            </span>
+   237→   237→            {step.urgent && !checked && (
+   238→   238→              <Badge className="text-[9px] px-1.5 py-0 bg-cyber-red/15 text-cyber-red border border-cyber-red/40 hover:bg-cyber-red/15">
+   239→   239→                <AlertOctagon className="w-2.5 h-2.5 mr-1" />
+   240→   240→                Urgent
+   241→   241→              </Badge>
+   242→   242→            )}
+   243→   243→          </div>
+   244→   244→          <p className="text-xs text-muted-foreground leading-relaxed">{step.detail}</p>
+   245→   245→          {step.link && (
+   246→   246→            <a
+   247→   247→              href={step.link.url}
+   248→   248→              target="_blank"
+   249→   249→              rel="noopener noreferrer"
+   250→   250→              onClick={(e) => e.stopPropagation()}
+   251→   251→              className="inline-flex items-center gap-1 mt-2 text-[11px] text-cyan hover:underline"
+   252→   252→            >
+   253→   253→              {step.link.label}
+   254→   254→              <ExternalLink className="w-3 h-3" />
+   255→   255→            </a>
+   256→   256→          )}
+   257→   257→        </div>
+   258→   258→      </button>
+   259→   259→    </motion.li>
+   260→   260→  )
+   261→   261→}
+   262→   262→
+   263→   263→// ─── Main page ─────────────────────────────────────────────────────────────
+   264→   264→
+   265→   265→export default function SosPage() {
+   266→   266→  const { user, loading: authLoading } = useSupabaseAuth()
+   267→   267→  const records = useSosStore((s) => s.records)
+   268→   268→  const synced = useSosStore((s) => s.synced)
+   269→   269→  const lastError = useSosStore((s) => s.lastError)
+   270→   270→  const setRecords = useSosStore((s) => s.setRecords)
+   271→   271→  const upsertRecord = useSosStore((s) => s.upsertRecord)
+   272→   272→  const removeRecord = useSosStore((s) => s.removeRecord)
+   273→   273→  const setSynced = useSosStore((s) => s.setSynced)
+   274→   274→  const setLastError = useSosStore((s) => s.setLastError)
+   275→   275→
+   276→   276→  const [selectedId, setSelectedId] = useState<string | null>(null)
+   277→   277→  const [serverLoading, setServerLoading] = useState(false)
+   278→   278→
+   279→   279→  const selected = useMemo(
+   280→   280→    () => (selectedId ? getSosScenario(selectedId) : undefined),
+   281→   281→    [selectedId]
+   282→   282→  )
+   283→   283→
+   284→   284→  // ── Hydration: server records for signed-in users; localStorage (zustand
+   285→   285→  // persist) is automatic for guests. Server data wins once loaded.
+   286→   286→  useEffect(() => {
+   287→   287→    if (authLoading) return
+   288→   288→    if (!user) {
+   289→   289→      setSynced(false)
+   290→   290→      return
+   291→   291→    }
+   292→   292→    let active = true
+   293→   293→    setServerLoading(true)
+   294→   294→    ;(async () => {
+   295→   295→      try {
+   296→   296→        const res = await fetch('/api/sos/progress', { cache: 'no-store' })
+   297→   297→        const body = await res.json()
+   298→   298→        if (!active) return
+   299→   299→        if (res.ok && body?.ok && Array.isArray(body.records)) {
+   300→   300→          const map: Record<string, SosProgressRecord> = {}
+   301→   301→          for (const r of body.records as SosProgressRecord[]) {
+   302→   302→            map[r.scenarioId] = { ...r, source: 'database' }
+   303→   303→          }
+   304→   304→          setRecords(map, true)
+   305→   305→        } else {
+   306→   306→          // Honest failure: keep whatever local state exists, but flag it.
+   307→   307→          setLastError(body?.error ?? `HTTP ${res.status}`)
+   308→   308→          setSynced(false)
+   309→   309→        }
+   310→   310→      } catch {
+   311→   311→        if (!active) return
+   312→   312→        setLastError('Could not reach the sync service.')
+   313→   313→        setSynced(false)
+   314→   314→      } finally {
+   315→   315→        if (active) setServerLoading(false)
+   316→   316→      }
+   317→   317→    })()
+   318→   318→    return () => {
+   319→   319→      active = false
+   320→   320→    }
+   321→   321→  }, [user, authLoading, setRecords, setLastError, setSynced])
+   322→   322→
+   323→   323→  // ── Persist one record: optimistic local update, then server mirror. ─────
+   324→   324→  const persistRecord = useCallback(
+   325→   325→    (record: SosProgressRecord) => {
+   326→   326→      upsertRecord({ ...record, source: user ? 'database' : 'local' })
+   327→   327→      if (!user) return // guests: localStorage only (zustand persist)
+   328→   328→      ;(async () => {
+   329→   329→        try {
+   330→   330→          const res = await fetch('/api/sos/progress', {
+   331→   331→            method: 'POST',
+   332→   332→            headers: { 'Content-Type': 'application/json' },
+   333→   333→            body: JSON.stringify({
+   334→   334→              scenarioId: record.scenarioId,
+   335→   335→              completedSteps: record.completedSteps,
+   336→   336→              currentStep: record.currentStep,
+   337→   337→              status: record.status,
+   338→   338→              completedAt: record.completedAt ?? null,
+   339→   339→            }),
+   340→   340→          })
+   341→   341→          const body = await res.json()
+   342→   342→          if (!res.ok || !body?.ok) {
+   343→   343→            // Honest failure — keep optimistic value but surface the error.
+   344→   344→            setLastError(body?.error ?? `Save failed (HTTP ${res.status})`)
+   345→   345→            return
+   346→   346→          }
+   347→   347→          if (body.record) {
+   348→   348→            upsertRecord({ ...(body.record as SosProgressRecord), source: 'database' })
+   349→   349→            setLastError(null)
+   350→   350→          }
+   351→   351→        } catch {
+   352→   352→          setLastError('Could not reach the sync service — progress kept in this browser.')
+   353→   353→        }
+   354→   354→      })()
+   355→   355→    },
+   356→   356→    [user, upsertRecord, setLastError]
+   357→   357→  )
+   358→   358→
+   359→   359→  const toggleStep = useCallback(
+   360→   360→    (scenario: SosScenario, stepId: string) => {
+   361→   361→      const prev = useSosStore.getState().records[scenario.id]
+   362→   362→      const set = new Set(prev?.completedSteps ?? [])
+   363→   363→      if (set.has(stepId)) set.delete(stepId)
+   364→   364→      else set.add(stepId)
+   365→   365→
+   366→   366→      // Keep completedSteps ordered per the scenario definition.
+   367→   367→      const orderedList = scenario.steps
+   368→   368→        .filter((s) => set.has(s.id))
+   369→   369→        .map((s) => s.id)
+   370→   370→      const allDone = orderedList.length === scenario.steps.length
+   371→   371→      const firstIncomplete = scenario.steps.findIndex((s) => !set.has(s.id))
+   372→   372→      const nowIso = new Date().toISOString()
+   373→   373→
+   374→   374→      const record: SosProgressRecord = {
+   375→   375→        scenarioId: scenario.id,
+   376→   376→        completedSteps: orderedList,
+   377→   377→        currentStep: firstIncomplete === -1 ? scenario.steps.length : firstIncomplete,
+   378→   378→        status: allDone ? 'completed' : 'in_progress',
+   379→   379→        startedAt: prev?.startedAt ?? nowIso,
+   380→   380→        updatedAt: nowIso,
+   381→   381→        completedAt: allDone ? (prev?.completedAt ?? nowIso) : null,
+   382→   382→        source: user ? 'database' : 'local',
+   383→   383→      }
+   384→   384→      persistRecord(record)
+   385→   385→    },
+   386→   386→    [user, persistRecord]
+   387→   387→  )
+   388→   388→
+   389→   389→  const resetScenario = useCallback(
+   390→   390→    (scenarioId: string) => {
+   391→   391→      removeRecord(scenarioId)
+   392→   392→      setLastError(null)
+   393→   393→      if (!user) return
+   394→   394→      ;(async () => {
+   395→   395→        try {
+   396→   396→          const res = await fetch(`/api/sos/progress/${encodeURIComponent(scenarioId)}`, {
+   397→   397→            method: 'DELETE',
+   398→   398→          })
+   399→   399→          const body = await res.json()
+   400→   400→          if (!res.ok || !body?.ok) {
+   401→   401→            setLastError(body?.error ?? `Reset failed (HTTP ${res.status})`)
+   402→   402→          } else {
+   403→   403→            setLastError(null)
+   404→   404→          }
+   405→   405→        } catch {
+   406→   406→          setLastError('Could not reach the sync service — reset kept in this browser.')
+   407→   407→        }
+   408→   408→      })()
+   409→   409→    },
+   410→   410→    [user, removeRecord, setLastError]
+   411→   411→  )
+   412→   412→
+   413→   413→  const recordFor = useCallback(
+   414→   414→    (id: string) => records[id],
+   415→   415→    [records]
+   416→   416→  )
+   417→   417→
+   418→   418→  return (
+   419→   419→    <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto pt-24">
+   420→   420→      {/* ── Header ────────────────────────────────────────────────────────── */}
+   421→   421→      <motion.div
+   422→   422→        initial={{ opacity: 0, y: -20 }}
+   423→   423→        animate={{ opacity: 1, y: 0 }}
+   424→   424→        transition={{ duration: 0.6 }}
+   425→   425→        className="text-center mb-10"
+   426→   426→      >
+   427→   427→        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-cyber-red/40 bg-cyber-red/10 mb-4">
+   428→   428→          <Siren className="w-3.5 h-3.5 text-cyber-red animate-pulse" />
+   429→   429→          <span className="text-xs font-medium text-cyber-red">Emergency Response</span>
+   430→   430→        </div>
+   431→   431→        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">
+   432→   432→          <span className="gradient-text">Cyber SOS</span>
+   433→   433→        </h1>
+   434→   434→        <div className="neon-line w-32 mx-auto mb-4" />
+   435→   435→        <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+   436→   436→          Just experienced a cyber incident? Follow a step-by-step recovery
+   437→   437→          checklist. Stay calm — ordered actions beat panic.
+   438→   438→        </p>
+   439→   439→
+   440→   440→        {/* Provenance + sync status strip */}
+   441→   441→        <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-muted-foreground">
+   442→   442→          {authLoading || (user && serverLoading) ? (
+   443→   443→            <span className="inline-flex items-center gap-1.5">
+   444→   444→              <Loader2 className="w-3 h-3 animate-spin" />
+   445→   445→              {user ? 'Syncing your progress…' : 'Loading…'}
+   446→   446→            </span>
+   447→   447→          ) : user ? (
+   448→   448→            <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-cyber-green/30 bg-cyber-green/5">
+   449→   449→              <Database className="w-3 h-3 text-cyber-green" />
+   450→   450→              <span className="text-cyber-green">Progress syncs to your account</span>
+   451→   451→            </span>
+   452→   452→          ) : (
+   453→   453→            <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-cyber-amber/30 bg-cyber-amber/5">
+   454→   454→              <HardDrive className="w-3 h-3 text-cyber-amber" />
+   455→   455→              <span className="text-cyber-amber">
+   456→   456→                Guest mode — progress is saved in this browser only
+   457→   457→              </span>
+   458→   458→            </span>
+   459→   459→          )}
+   460→   460→          {lastError && (
+   461→   461→            <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-cyber-red/40 bg-cyber-red/10 text-cyber-red">
+   462→   462→              <CloudOff className="w-3 h-3" />
+   463→   463→              {lastError}
+   464→   464→            </span>
+   465→   465→          )}
+   466→   466→        </div>
+   467→   467→      </motion.div>
+   468→   468→
+   469→   469→      <AnimatePresence mode="wait">
+   470→   470→        {!selected ? (
+   471→   471→          /* ── Selection screen ─────────────────────────────────────────── */
+   472→   472→          <motion.div
+   473→   473→            key="selection"
+   474→   474→            initial={{ opacity: 0 }}
+   475→   475→            animate={{ opacity: 1 }}
+   476→   476→            exit={{ opacity: 0, y: -16 }}
+   477→   477→            transition={{ duration: 0.3 }}
+   478→   478→          >
+   479→   479→            {/* Immediate-help banner */}
+   480→   480→            <div className="rounded-xl border border-cyber-red/35 bg-cyber-red/8 p-4 sm:p-5 mb-8">
+   481→   481→              <div className="flex items-start gap-3">
+   482→   482→                <Phone className="w-5 h-5 text-cyber-red shrink-0 mt-0.5" />
+   483→   483→                <div>
+   484→   484→                  <p className="text-sm font-semibold text-foreground mb-0.5">
+   485→   485→                    Money already lost or moving?
+   486→   486→                  </p>
+   487→   487→                  <p className="text-xs text-muted-foreground leading-relaxed">
+   488→   488→                    Don&apos;t wait for a checklist — call{' '}
+   489→   489→                    <span className="font-bold text-cyber-red">1930</span> right now
+   490→   490→                    (24×7 national cyber fraud helpline) and file at{' '}
+   491→   491→                    <a
+   492→   492→                      href="https://www.cybercrime.gov.in/"
+   493→   493→                      target="_blank"
+   494→   494→                      rel="noopener noreferrer"
+   495→   495→                      className="text-cyan underline underline-offset-2 hover:text-cyan/80"
+   496→   496→                    >
+   497→   497→                      cybercrime.gov.in
+   498→   498→                    </a>
+   499→   499→                    . The first hour decides how much can be frozen.
+   500→   500→                  </p>
+   501→   501→                </div>
+   502→   502→              </div>
+   503→   503→            </div>
+   504→   504→
+   505→   505→            <h2 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-4">
+   506→   506→              <ListChecks className="w-4 h-4 text-cyan" />
+   507→   507→              Choose what happened ({SOS_SCENARIOS.length} recovery workflows)
+   508→   508→            </h2>
+   509→   509→
+   510→   510→            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   511→   511→              {SOS_SCENARIOS.map((scenario) => (
+   512→   512→                <ScenarioCard
+   513→   513→                  key={scenario.id}
+   514→   514→                  scenario={scenario}
+   515→   515→                  record={recordFor(scenario.id)}
+   516→   516→                  synced={synced}
+   517→   517→                  onOpen={() => setSelectedId(scenario.id)}
+   518→   518→                />
+   519→   519→              ))}
+   520→   520→            </div>
+   521→   521→
+   522→   522→            {/* Never-ask disclaimer */}
+   523→   523→            <div className="mt-10 flex items-start gap-3 p-4 rounded-lg border border-cyan/20 bg-cyan/5">
+   524→   524→              <ShieldAlert className="w-5 h-5 text-cyan shrink-0 mt-0.5" />
+   525→   525→              <p className="text-xs text-muted-foreground leading-relaxed">
+   526→   526→                <span className="text-foreground font-medium">Safety promise:</span> Cyber SOS
+   527→   527→                will never ask you to enter or share passwords, OTPs, banking PINs, or any
+   528→   528→                other secret. All links point to official resources only. Completing a
+   529→   529→                checklist reduces risk but cannot guarantee an account or device is fully
+   530→   530→                recovered — always keep monitoring.
+   531→   531→              </p>
+   532→   532→            </div>
+   533→   533→          </motion.div>
+   534→   534→        ) : (
+   535→   535→          /* ── Checklist view ────────────────────────────────────────────── */
+   536→   536→          <ChecklistView
+   537→   537→            key={selected.id}
+   538→   538→            scenario={selected}
+   539→   539→            record={recordFor(selected.id)}
+   540→   540→            synced={synced}
+   541→   541→            onToggleStep={(stepId) => toggleStep(selected, stepId)}
+   542→   542→            onReset={() => resetScenario(selected.id)}
+   543→   543→            onBack={() => setSelectedId(null)}
+   544→   544→          />
+   545→   545→        )}
+   546→   546→      </AnimatePresence>
+   547→   547→    </section>
+   548→   548→  )
+   549→   549→}
+   550→   550→
+   551→   551→// ─── Checklist view (scenario detail) ──────────────────────────────────────
+   552→   552→
+   553→   553→function ChecklistView({
+   554→   554→  scenario,
+   555→   555→  record,
+   556→   556→  synced,
+   557→   557→  onToggleStep,
+   558→   558→  onReset,
+   559→   559→  onBack,
+   560→   560→}: {
+   561→   561→  scenario: SosScenario
+   562→   562→  record: SosProgressRecord | undefined
+   563→   563→  synced: boolean
+   564→   564→  onToggleStep: (stepId: string) => void
+   565→   565→  onReset: () => void
+   566→   566→  onBack: () => void
+   567→   567→}) {
+   568→   568→  const sev = SEVERITY_META[scenario.severity]
+   569→   569→  const SevIcon = sev.icon
+   570→   570→  const completedSet = useMemo(
+   571→   571→    () => new Set(record?.completedSteps ?? []),
+   572→   572→    [record]
+   573→   573→  )
+   574→   574→  const done = completedSet.size
+   575→   575→  const total = scenario.steps.length
+   576→   576→  const pct = total === 0 ? 0 : Math.round((done / total) * 100)
+   577→   577→  const isCompleted = record?.status === 'completed'
+   578→   578→  const started = !!record
+   579→   579→
+   580→   580→  return (
+   581→   581→    <motion.div
+   582→   582→      initial={{ opacity: 0, y: 16 }}
+   583→   583→      animate={{ opacity: 1, y: 0 }}
+   584→   584→      exit={{ opacity: 0, y: -16 }}
+   585→   585→      transition={{ duration: 0.3 }}
+   586→   586→      className="space-y-6"
+   587→   587→    >
+   588→   588→      {/* Back + provenance */}
+   589→   589→      <div className="flex items-center justify-between gap-3">
+   590→   590→        <Button
+   591→   591→          onClick={onBack}
+   592→   592→          variant="ghost"
+   593→   593→          size="sm"
+   594→   594→          className="gap-1.5 text-muted-foreground hover:text-cyan"
+   595→   595→        >
+   596→   596→          <ArrowLeft className="w-4 h-4" />
+   597→   597→          All scenarios
+   598→   598→        </Button>
+   599→   599→        <span
+   600→   600→          className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"
+   601→   601→          title={synced ? 'Synced to your account (database)' : 'Saved in this browser only (localStorage)'}
+   602→   602→        >
+   603→   603→          {synced ? <Database className="w-3 h-3 text-cyber-green" /> : <HardDrive className="w-3 h-3 text-cyber-amber" />}
+   604→   604→          {synced ? 'Synced to your account' : 'Browser-local'}
+   605→   605→        </span>
+   606→   606→      </div>
+   607→   607→
+   608→   608→      {/* Scenario header card */}
+   609→   609→      <Card className="glass-strong border-border/50 overflow-hidden">
+   610→   610→        <div
+   611→   611→          className="h-1 w-full"
+   612→   612→          style={{ background: `linear-gradient(90deg, ${sev.color}, transparent)` }}
+   613→   613→        />
+   614→   614→        <CardContent className="p-6 space-y-4">
+   615→   615→          <div className="flex items-start gap-4">
+   616→   616→            <div
+   617→   617→              className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0 border"
+   618→   618→              style={{
+   619→   619→                color: sev.color,
+   620→   620→                borderColor: `${sev.color}45`,
+   621→   621→                backgroundColor: `${sev.color}14`,
+   622→   622→              }}
+   623→   623→            >
+   624→   624→              {(() => {
+   625→   625→                const Icon = SCENARIO_ICONS[scenario.id] ?? Siren
+   626→   626→                return <Icon className="w-7 h-7" style={{ color: sev.color }} />
+   627→   627→              })()}
+   628→   628→            </div>
+   629→   629→            <div className="flex-1 min-w-0">
+   630→   630→              <div className="flex flex-wrap items-center gap-2 mb-1">
+   631→   631→                <h2 className="text-xl font-bold text-foreground">{scenario.title}</h2>
+   632→   632→                <Badge
+   633→   633→                  variant="outline"
+   634→   634→                  className="text-[10px] px-2 py-0"
+   635→   635→                  style={{ color: sev.color, borderColor: `${sev.color}50`, backgroundColor: `${sev.color}12` }}
+   636→   636→                >
+   637→   637→                  <SevIcon className="w-2.5 h-2.5 mr-1" />
+   638→   638→                  {sev.label}
+   639→   639→                </Badge>
+   640→   640→                <Badge variant="outline" className="text-[10px] px-2 py-0 border-cyan/30 text-cyan">
+   641→   641→                  <Clock className="w-2.5 h-2.5 mr-1" />
+   642→   642→                  {scenario.timeCritical}
+   643→   643→                </Badge>
+   644→   644→              </div>
+   645→   645→              <p className="text-sm text-muted-foreground leading-relaxed">{scenario.description}</p>
+   646→   646→            </div>
+   647→   647→          </div>
+   648→   648→
+   649→   649→          {/* Progress indicator */}
+   650→   650→          <div className="space-y-2">
+   651→   651→            <div className="flex items-center justify-between text-xs">
+   652→   652→              <span className="text-muted-foreground">
+   653→   653→                {done} of {total} steps completed
+   654→   654→              </span>
+   655→   655→              <span className="font-semibold" style={{ color: isCompleted ? '#22C55E' : 'rgba(0,229,255,0.9)' }}>
+   656→   656→                {pct}%
+   657→   657→              </span>
+   658→   658→            </div>
+   659→   659→            <Progress value={pct} className="h-2" />
+   660→   660→            {started && record?.updatedAt && (
+   661→   661→              <p className="text-[10px] text-muted-foreground/60 flex items-center gap-1">
+   662→   662→                <Clock className="w-2.5 h-2.5" />
+   663→   663→                {isCompleted
+   664→   664→                  ? `Completed ${fmtWhen(record.completedAt ?? record.updatedAt)}`
+   665→   665→                  : `Last updated ${fmtWhen(record.updatedAt)}`}
+   666→   666→              </p>
+   667→   667→            )}
+   668→   668→          </div>
+   669→   669→
+   670→   670→          {/* Reset / resume controls */}
+   671→   671→          <div className="flex flex-wrap items-center gap-2 pt-1">
+   672→   672→            {started && !isCompleted && (
+   673→   673→              <Badge variant="outline" className="text-[10px] border-cyan/30 text-cyan gap-1">
+   674→   674→                <ListChecks className="w-3 h-3" />
+   675→   675→                Resuming at step {String((record?.currentStep ?? 0) + 1).padStart(2, '0')}
+   676→   676→              </Badge>
+   677→   677→            )}
+   678→   678→            {started && (
+   679→   679→              <Button
+   680→   680→                onClick={onReset}
+   681→   681→                variant="ghost"
+   682→   682→                size="sm"
+   683→   683→                className="gap-1.5 text-muted-foreground hover:text-cyber-red text-xs"
+   684→   684→              >
+   685→   685→                <RotateCcw className="w-3.5 h-3.5" />
+   686→   686→                Reset this checklist
+   687→   687→              </Button>
+   688→   688→            )}
+   689→   689→          </div>
+   690→   690→        </CardContent>
+   691→   691→      </Card>
+   692→   692→
+   693→   693→      {/* Completion summary */}
+   694→   694→      <AnimatePresence>
+   695→   695→        {isCompleted && (
+   696→   696→          <motion.div
+   697→   697→            initial={{ opacity: 0, scale: 0.97 }}
+   698→   698→            animate={{ opacity: 1, scale: 1 }}
+   699→   699→            exit={{ opacity: 0, scale: 0.97 }}
+   700→   700→            className="rounded-xl border border-cyber-green/40 bg-cyber-green/8 p-5 sm:p-6"
+   701→   701→          >
+   702→   702→            <div className="flex items-start gap-3">
+   703→   703→              <PartyPopper className="w-6 h-6 text-cyber-green shrink-0 mt-0.5" />
+   704→   704→              <div className="space-y-2 min-w-0">
+   705→   705→                <h3 className="text-base font-semibold text-foreground">
+   706→   706→                  Checklist complete — {done}/{total} steps done
+   707→   707→                </h3>
+   708→   708→                <p className="text-sm text-muted-foreground leading-relaxed">
+   709→   709→                  {scenario.completionNote}
+   710→   710→                </p>
+   711→   711→                <div className="flex items-start gap-2 pt-1">
+   712→   712→                  <AlertTriangle className="w-4 h-4 text-cyber-amber shrink-0 mt-0.5" />
+   713→   713→                  <p className="text-xs text-cyber-amber/90 leading-relaxed">
+   714→   714→                    Completing this checklist does <span className="font-semibold">not</span> mean
+   715→   715→                    the incident is fully closed or that recovery is guaranteed. Keep monitoring
+   716→   716→                    accounts, statements, and device behavior, and follow up with the official
+   717→   717→                    resources below.
+   718→   718→                  </p>
+   719→   719→                </div>
+   720→   720→              </div>
+   721→   721→            </div>
+   722→   722→          </motion.div>
+   723→   723→        )}
+   724→   724→      </AnimatePresence>
+   725→   725→
+   726→   726→      {/* Ordered steps */}
+   727→   727→      <div className="space-y-3">
+   728→   728→        <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+   729→   729→          <ListChecks className="w-4 h-4 text-cyan" />
+   730→   730→          Recovery steps
+   731→   731→        </h3>
+   732→   732→        <ul className="space-y-2.5">
+   733→   733→          {scenario.steps.map((step, i) => (
+   734→   734→            <StepRow
+   735→   735→              key={step.id}
+   736→   736→              scenario={scenario}
+   737→   737→              step={step}
+   738→   738→              index={i}
+   739→   739→              checked={completedSet.has(step.id)}
+   740→   740→              onToggle={() => onToggleStep(step.id)}
+   741→   741→            />
+   742→   742→          ))}
+   743→   743→        </ul>
+   744→   744→      </div>
+   745→   745→
+   746→   746→      {/* Warnings */}
+   747→   747→      <div className="rounded-xl border border-cyber-amber/35 bg-cyber-amber/8 p-5">
+   748→   748→        <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
+   749→   749→          <AlertTriangle className="w-4 h-4 text-cyber-amber" />
+   750→   750→          Important warnings
+   751→   751→        </h3>
+   752→   752→        <ul className="space-y-2">
+   753→   753→          {scenario.warnings.map((w, i) => (
+   754→   754→            <li key={i} className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed">
+   755→   755→              <span className="text-cyber-amber mt-0.5">▸</span>
+   756→   756→              {w}
+   757→   757→            </li>
+   758→   758→          ))}
+   759→   759→        </ul>
+   760→   760→      </div>
+   761→   761→
+   762→   762→      {/* Official resources */}
+   763→   763→      <div className="rounded-xl border border-border/50 glass p-5">
+   764→   764→        <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-1">
+   765→   765→          <Info className="w-4 h-4 text-cyan" />
+   766→   766→          Official reporting resources
+   767→   767→        </h3>
+   768→   768→        <p className="text-[11px] text-muted-foreground/70 mb-4">
+   769→   769→          India-focused official channels. Bookmark these — never search for them fresh during
+   770→   770→          an incident (fake lookalike portals exist).
+   771→   771→        </p>
+   772→   772→        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+   773→   773→          {scenario.resources.map((r) => (
+   774→   774→            <div key={r.label} className="rounded-lg border border-border/40 bg-background/30 p-3.5">
+   775→   775→              <p className="text-xs font-medium text-foreground mb-0.5">{r.label}</p>
+   776→   776→              <p className="text-[11px] text-muted-foreground leading-relaxed mb-2">{r.description}</p>
+   777→   777→              {r.url ? (
+   778→   778→                <a
+   779→   779→                  href={r.url}
+   780→   780→                  target="_blank"
+   781→   781→                  rel="noopener noreferrer"
+   782→   782→                  className="inline-flex items-center gap-1 text-[11px] text-cyan hover:underline"
+   783→   783→                >
+   784→   784→                  {r.action}
+   785→   785→                  <ExternalLink className="w-3 h-3" />
+   786→   786→                </a>
+   787→   787→              ) : (
+   788→   788→                <span className="inline-flex items-center gap-1 text-[11px] text-cyber-green font-medium">
+   789→   789→                  <Phone className="w-3 h-3" />
+   790→   790→                  {r.action}
+   791→   791→                </span>
+   792→   792→              )}
+   793→   793→            </div>
+   794→   794→          ))}
+   795→   795→        </div>
+   796→   796→      </div>
+   797→   797→    </motion.div>
+   798→   798→  )
+   799→   799→}
+   800→   800→

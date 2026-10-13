@@ -55,6 +55,19 @@ export async function GET() {
     )
   }
 
+  if (!supabase) {
+    return NextResponse.json(
+      {
+        ok: false,
+        stage: 'client-init',
+        error: 'Supabase client returned null — env vars missing.',
+        urlSet: Boolean(url),
+        keySet: Boolean(publishableKey),
+      },
+      { status: 500 }
+    )
+  }
+
   // ── 2. Anonymous auth probe (informational) ──────────────────────────────
   // getUser() returns an "Auth session missing!" error on newer supabase-js
   // when no session exists. That message proves the request reached Supabase

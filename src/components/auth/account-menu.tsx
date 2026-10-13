@@ -1,8 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { LogIn, LogOut, User as UserIcon, Loader2, ChevronDown, Mail } from 'lucide-react'
+import { LogIn, LogOut, User as UserIcon, UserPlus, Loader2, ChevronDown, Mail } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -48,7 +47,7 @@ export function AccountMenu() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center w-9 h-9">
+      <div className="flex items-center justify-center w-9 h-9" aria-live="polite" aria-busy="true">
         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
       </div>
     )
@@ -59,18 +58,20 @@ export function AccountMenu() {
       <>
         <div className="hidden lg:flex items-center gap-2">
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => openAuth('signin')}
-            className="text-muted-foreground hover:text-foreground"
+            className="border-cyan/25 text-muted-foreground hover:text-cyan hover:border-cyan/50 hover:bg-cyan/5 transition-colors"
           >
+            <LogIn className="h-4 w-4 mr-1.5" />
             Sign In
           </Button>
           <Button
             size="sm"
             onClick={() => openAuth('signup')}
-            className="bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold hover:shadow-lg hover:shadow-cyan/20"
+            className="bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold transition-all duration-200 hover:shadow-[0_0_18px_rgba(0,229,255,0.4),0_0_36px_rgba(0,229,255,0.15)] hover:brightness-110"
           >
+            <UserPlus className="h-4 w-4 mr-1.5" />
             Sign Up
           </Button>
         </div>
@@ -79,7 +80,7 @@ export function AccountMenu() {
           variant="ghost"
           size="icon"
           onClick={() => openAuth('signin')}
-          className="lg:hidden text-foreground hover:text-cyan"
+          className="lg:hidden text-foreground hover:text-cyan hover:bg-cyan/5 transition-colors"
           aria-label="Sign in"
         >
           <LogIn className="h-5 w-5" />
@@ -99,21 +100,22 @@ export function AccountMenu() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="flex items-center gap-2 px-2 py-1 rounded-full hover:bg-white/5 transition-colors group"
+            className="flex items-center gap-2 px-2 py-1 rounded-full hover:bg-white/5 transition-colors group outline-none focus-visible:ring-2 focus-visible:ring-cyan/60"
             aria-label="Account menu"
+            aria-haspopup="menu"
           >
             <div className="relative">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan/30 to-cyber-purple/30 border border-cyan/30 flex items-center justify-center text-cyan text-xs font-semibold">
+              <div className="avatar-gradient w-8 h-8 rounded-full flex items-center justify-center text-cyan text-xs font-semibold">
                 {initials}
               </div>
-              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-cyber-green border-2 border-background" />
+              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-cyber-green border-2 border-background" aria-hidden="true" />
             </div>
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground group-hover:text-foreground transition-colors hidden sm:block" />
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground group-hover:text-foreground transition-colors hidden sm:block" aria-hidden="true" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="glass-strong border-cyan/20 w-64">
           <DropdownMenuLabel className="flex items-center gap-3 py-3">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan/30 to-cyber-purple/30 border border-cyan/30 flex items-center justify-center text-cyan text-sm font-semibold">
+            <div className="avatar-gradient w-9 h-9 rounded-full flex items-center justify-center text-cyan text-sm font-semibold">
               {initials}
             </div>
             <div className="min-w-0 flex-1">
@@ -124,14 +126,14 @@ export function AccountMenu() {
           <DropdownMenuSeparator className="bg-cyan/10" />
           <DropdownMenuItem
             onClick={() => setCurrentPage('settings')}
-            className="cursor-pointer focus:bg-cyan/5"
+            className="cursor-pointer focus:bg-cyan/10 focus:text-cyan hover:bg-cyan/10 hover:text-cyan transition-colors outline-none"
           >
             <UserIcon className="h-4 w-4 mr-2 text-cyan" />
             Account Settings
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => setCurrentPage('dashboard')}
-            className="cursor-pointer focus:bg-cyan/5"
+            className="cursor-pointer focus:bg-cyan/10 focus:text-cyan hover:bg-cyan/10 hover:text-cyan transition-colors outline-none"
           >
             <Mail className="h-4 w-4 mr-2 text-cyan" />
             My Dashboard
@@ -140,7 +142,7 @@ export function AccountMenu() {
           <DropdownMenuItem
             onClick={handleSignOut}
             disabled={signingOut}
-            className="cursor-pointer focus:bg-cyber-red/5 text-cyber-red"
+            className="cursor-pointer focus:bg-cyber-red/10 focus:text-cyber-red hover:bg-cyber-red/10 hover:text-cyber-red text-cyber-red transition-colors outline-none"
           >
             {signingOut ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />

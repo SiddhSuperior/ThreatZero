@@ -1,0 +1,1213 @@
+     1→'use client'
+     2→
+     3→import { useEffect, useRef, useState } from 'react'
+     4→import { motion, AnimatePresence, type Variants } from 'framer-motion'
+     5→import {
+     6→  Shield,
+     7→  Search,
+     8→  Lock,
+     9→  Brain,
+    10→  LayoutDashboard,
+    11→  MessageSquare,
+    12→  GraduationCap,
+    13→  ArrowRight,
+    14→  ShieldCheck,
+    15→  Cpu,
+    16→  Wrench,
+    17→  BarChart3,
+    18→  Zap,
+    19→  Eye,
+    20→  CheckCircle2,
+    21→  AlertTriangle,
+    22→  Terminal,
+    23→  ChevronRight,
+    24→  Lightbulb,
+    25→  Newspaper,
+    26→  Activity,
+    27→  Database,
+    28→  BookOpen,
+    29→  Radio,
+    30→  Flame,
+    31→} from 'lucide-react'
+    32→import { useAppStore, type PageId } from '@/store/app-store'
+    33→import { useProgressStore } from '@/store/progress-store'
+    34→import { Button } from '@/components/ui/button'
+    35→import { Card, CardContent } from '@/components/ui/card'
+    36→import { Badge } from '@/components/ui/badge'
+    37→import { HomeAuthBanner } from '@/components/auth/home-auth-banner'
+    38→import { features, statistics, securityTips } from '@/data/content'
+    39→import { threatFeed, glossaryTerms } from '@/data/threat-feed'
+    40→import { useUserProgress } from '@/hooks/use-user-progress'
+    41→
+    42→// ─── Icon Mapping ───────────────────────────────────────────
+    43→const iconMap: Record<string, React.ElementType> = {
+    44→  Search,
+    45→  Lock,
+    46→  Brain,
+    47→  LayoutDashboard,
+    48→  MessageSquare,
+    49→  GraduationCap,
+    50→}
+    51→
+    52→// ─── Animated Counter (Fixed: triggers on in-view with IntersectionObserver fallback) ───
+    53→function AnimatedCounter({ value, suffix }: { value: number; suffix: string }) {
+    54→  const [count, setCount] = useState(0)
+    55→  const ref = useRef<HTMLSpanElement>(null)
+    56→  const [started, setStarted] = useState(false)
+    57→
+    58→  useEffect(() => {
+    59→    if (!ref.current || started) return
+    60→
+    61→    const startAnimation = () => {
+    62→      if (started) return
+    63→      setStarted(true)
+    64→      const duration = 1800
+    65→      const startTime = Date.now()
+    66→
+    67→      const timer = setInterval(() => {
+    68→        const elapsed = Date.now() - startTime
+    69→        const progress = Math.min(elapsed / duration, 1)
+    70→        // Ease out cubic
+    71→        const eased = 1 - Math.pow(1 - progress, 3)
+    72→        const current = Math.round(eased * value)
+    73→
+    74→        setCount(current)
+    75→
+    76→        if (progress >= 1) {
+    77→          clearInterval(timer)
+    78→          setCount(value)
+    79→        }
+    80→      }, 16)
+    81→    }
+    82→
+    83→    // Try IntersectionObserver first; fallback to timeout for SSR / edge cases
+    84→    if (typeof IntersectionObserver !== 'undefined') {
+    85→      const observer = new IntersectionObserver(
+    86→        (entries) => {
+    87→          entries.forEach((entry) => {
+    88→            if (entry.isIntersecting) {
+    89→              startAnimation()
+    90→              observer.disconnect()
+    91→            }
+    92→          })
+    93→        },
+    94→        { threshold: 0.15, rootMargin: '0px 0px -50px 0px' }
+    95→      )
+    96→      observer.observe(ref.current)
+    97→
+    98→      // Safety fallback: if not triggered in 1.2s, force start
+    99→      const fallback = setTimeout(startAnimation, 1200)
+   100→
+   101→      return () => {
+   102→        observer.disconnect()
+   103→        clearTimeout(fallback)
+   104→      }
+   105→    } else {
+   106→      // No IntersectionObserver support — animate immediately
+   107→      startAnimation()
+   108→    }
+   109→  }, [value, started])
+   110→
+   111→  return (
+   112→    <span ref={ref} className="tabular-nums">
+   113→      {count.toLocaleString()}{suffix}
+   114→    </span>
+   115→  )
+   116→}
+   117→
+   118→// ─── Typing Animation Text ──────────────────────────────────
+   119→function TypingText({ texts, interval = 3000 }: { texts: string[]; interval?: number }) {
+   120→  const [currentIndex, setCurrentIndex] = useState(0)
+   121→  const [displayText, setDisplayText] = useState('')
+   122→  const [phase, setPhase] = useState<'typing' | 'waiting' | 'deleting'>('typing')
+   123→
+   124→  useEffect(() => {
+   125→    const currentFullText = texts[currentIndex]
+   126→    let timeout: ReturnType<typeof setTimeout>
+   127→
+   128→    if (phase === 'typing') {
+   129→      if (displayText.length < currentFullText.length) {
+   130→        timeout = setTimeout(() => {
+   131→          setDisplayText(currentFullText.slice(0, displayText.length + 1))
+   132→        }, 50)
+   133→      } else {
+   134→        timeout = setTimeout(() => setPhase('deleting'), interval)
+   135→      }
+   136→    } else if (phase === 'deleting') {
+   137→      if (displayText.length > 0) {
+   138→        timeout = setTimeout(() => {
+   139→          setDisplayText(displayText.slice(0, -1))
+   140→        }, 30)
+   141→      } else {
+   142→        timeout = setTimeout(() => {
+   143→          setCurrentIndex((prev) => (prev + 1) % texts.length)
+   144→          setPhase('typing')
+   145→        }, 0)
+   146→      }
+   147→    }
+   148→
+   149→    return () => clearTimeout(timeout)
+   150→  }, [displayText, phase, currentIndex, texts, interval])
+   151→
+   152→  return (
+   153→    <span className="text-cyan">
+   154→      {displayText}
+   155→      <span className="animate-pulse">|</span>
+   156→    </span>
+   157→  )
+   158→}
+   159→
+   160→// ─── Threat Alert Banner ────────────────────────────────────
+   161→function ThreatAlertBanner() {
+   162→  const alerts = [
+   163→    { icon: AlertTriangle, text: 'ALERT: New phishing campaign targeting banking customers detected', color: '#EF4444' },
+   164→    { icon: Shield, text: 'UPDATE: Critical security patch released for Chrome browser — update now', color: '#F59E0B' },
+   165→    { icon: Eye, text: 'WARNING: Ransomware attacks on healthcare sector increased 94% this quarter', color: '#EF4444' },
+   166→  ]
+   167→  const [currentAlert, setCurrentAlert] = useState(0)
+   168→
+   169→  useEffect(() => {
+   170→    const timer = setInterval(() => {
+   171→      setCurrentAlert((prev) => (prev + 1) % alerts.length)
+   172→    }, 6000)
+   173→    return () => clearInterval(timer)
+   174→  }, [alerts.length])
+   175→
+   176→  const alert = alerts[currentAlert]
+   177→  const AlertIcon = alert.icon
+   178→
+   179→  return (
+   180→    <motion.div
+   181→      className="relative overflow-hidden border-b"
+   182→      style={{ borderColor: `${alert.color}30` }}
+   183→    >
+   184→      <div
+   185→        className="flex items-center justify-center gap-2 py-2 px-4 text-xs sm:text-sm"
+   186→        style={{ backgroundColor: `${alert.color}08` }}
+   187→      >
+   188→        <AlertIcon className="h-3.5 w-3.5 shrink-0 animate-pulse" style={{ color: alert.color }} />
+   189→        <AnimatePresence mode="wait">
+   190→          <motion.span
+   191→            key={currentAlert}
+   192→            initial={{ opacity: 0, y: 10 }}
+   193→            animate={{ opacity: 1, y: 0 }}
+   194→            exit={{ opacity: 0, y: -10 }}
+   195→            transition={{ duration: 0.3 }}
+   196→            className="text-muted-foreground truncate"
+   197→          >
+   198→            {alert.text}
+   199→          </motion.span>
+   200→        </AnimatePresence>
+   201→        <Badge
+   202→          variant="outline"
+   203→          className="text-[10px] px-1.5 py-0 shrink-0"
+   204→          style={{ borderColor: `${alert.color}40`, color: alert.color }}
+   205→        >
+   206→          LIVE
+   207→        </Badge>
+   208→      </div>
+   209→    </motion.div>
+   210→  )
+   211→}
+   212→
+   213→// ─── Security Tip Rotator ───────────────────────────────────
+   214→function SecurityTipBanner() {
+   215→  const [tipIndex, setTipIndex] = useState(0)
+   216→  const tip = securityTips[tipIndex]
+   217→
+   218→  useEffect(() => {
+   219→    const timer = setInterval(() => {
+   220→      setTipIndex((prev) => (prev + 1) % securityTips.length)
+   221→    }, 8000)
+   222→    return () => clearInterval(timer)
+   223→  }, [])
+   224→
+   225→  return (
+   226→    <section className="relative py-6 px-4 sm:px-6 lg:px-8 border-y border-cyan/5">
+   227→      <div className="max-w-7xl mx-auto">
+   228→        <motion.div
+   229→          className="flex items-center gap-3 glass rounded-xl px-5 py-3 border-cyan/10"
+   230→          initial={{ opacity: 0 }}
+   231→          animate={{ opacity: 1 }}
+   232→          transition={{ duration: 0.5 }}
+   233→        >
+   234→          <div className="shrink-0 w-8 h-8 rounded-lg bg-cyber-amber/10 border border-cyber-amber/20 flex items-center justify-center">
+   235→            <Lightbulb className="h-4 w-4 text-cyber-amber" />
+   236→          </div>
+   237→          <div className="flex-1 min-w-0">
+   238→            <span className="text-cyber-amber text-xs font-semibold uppercase tracking-wider">Security Tip</span>
+   239→            <AnimatePresence mode="wait">
+   240→              <motion.p
+   241→                key={tipIndex}
+   242→                initial={{ opacity: 0, x: 20 }}
+   243→                animate={{ opacity: 1, x: 0 }}
+   244→                exit={{ opacity: 0, x: -20 }}
+   245→                transition={{ duration: 0.3 }}
+   246→                className="text-sm text-muted-foreground truncate"
+   247→              >
+   248→                {tip.tip}
+   249→              </motion.p>
+   250→            </AnimatePresence>
+   251→          </div>
+   252→          <Badge variant="outline" className="text-[10px] border-cyan/20 text-cyan shrink-0">
+   253→            {tip.category}
+   254→          </Badge>
+   255→        </motion.div>
+   256→      </div>
+   257→    </section>
+   258→  )
+   259→}
+   260→
+   261→// ─── Container Animation Variants ──────────────────────────
+   262→const staggerContainer: Variants = {
+   263→  hidden: { opacity: 0 },
+   264→  visible: {
+   265→    opacity: 1,
+   266→    transition: { staggerChildren: 0.1 },
+   267→  },
+   268→}
+   269→
+   270→const fadeUp: Variants = {
+   271→  hidden: { opacity: 0, y: 30 },
+   272→  visible: {
+   273→    opacity: 1,
+   274→    y: 0,
+   275→    transition: { duration: 0.6, ease: 'easeOut' },
+   276→  },
+   277→}
+   278→
+   279→// ─── Hero Section ──────────────────────────────────────────
+   280→function HeroSection() {
+   281→  const { setCurrentPage } = useAppStore()
+   282→
+   283→  return (
+   284→    <section className="relative min-h-[90vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 pt-24 pb-16">
+   285→      {/* Moving grid background */}
+   286→      <div className="absolute inset-0 bg-grid-move opacity-40 pointer-events-none" aria-hidden="true" />
+   287→      {/* Mesh gradient overlay */}
+   288→      <div className="absolute inset-0 bg-mesh-cyber opacity-70 pointer-events-none" aria-hidden="true" />
+   289→      {/* Hero glow */}
+   290→      <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
+   291→        <div className="w-[800px] h-[600px] rounded-full bg-cyan/5 blur-[150px]" />
+   292→        <div className="absolute w-[400px] h-[400px] rounded-full bg-cyber-purple/5 blur-[120px] translate-x-32 translate-y-20" />
+   293→      </div>
+   294→
+   295→      <div className="relative z-10 max-w-5xl mx-auto text-center">
+   296→        <motion.div
+   297→          initial={{ opacity: 0, y: 40 }}
+   298→          animate={{ opacity: 1, y: 0 }}
+   299→          transition={{ duration: 0.8, ease: 'easeOut' }}
+   300→        >
+   301→          <motion.div
+   302→            initial={{ opacity: 0, scale: 0.9 }}
+   303→            animate={{ opacity: 1, scale: 1 }}
+   304→            transition={{ duration: 0.5, delay: 0.2 }}
+   305→            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass border-cyan/20 text-cyan text-sm font-medium mb-8"
+   306→          >
+   307→            <Shield className="h-4 w-4" />
+   308→            AI-Powered Cybersecurity Platform
+   309→          </motion.div>
+   310→        </motion.div>
+   311→
+   312→        <motion.h1
+   313→          initial={{ opacity: 0, y: 40 }}
+   314→          animate={{ opacity: 1, y: 0 }}
+   315→          transition={{ duration: 0.8, delay: 0.3, ease: 'easeOut' }}
+   316→          className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] mb-6 text-balance"
+   317→        >
+   318→          <span className="hero-glitch" data-text="Stay One Step Ahead">Stay One Step Ahead</span>
+   319→          <br className="hidden sm:block" />
+   320→          <span> of </span>
+   321→          <span className="text-gradient-animated">Cyber Threats</span>
+   322→        </motion.h1>
+   323→
+   324→        {/* Typing animation line */}
+   325→        <motion.div
+   326→          initial={{ opacity: 0 }}
+   327→          animate={{ opacity: 1 }}
+   328→          transition={{ duration: 0.5, delay: 1 }}
+   329→          className="mb-6 font-mono text-sm sm:text-base"
+   330→        >
+   331→          <span className="text-muted-foreground mr-2">$</span>
+   332→          <TypingText texts={['Protect your digital identity', 'Detect phishing attacks instantly', 'Strengthen your passwords', 'Stay secure online']} />
+   333→        </motion.div>
+   334→
+   335→        <motion.p
+   336→          initial={{ opacity: 0, y: 40 }}
+   337→          animate={{ opacity: 1, y: 0 }}
+   338→          transition={{ duration: 0.8, delay: 0.5, ease: 'easeOut' }}
+   339→          className="text-muted-foreground text-lg sm:text-xl max-w-2xl mx-auto mb-10 leading-relaxed"
+   340→        >
+   341→          ThreatZero is an AI-powered cybersecurity awareness platform that helps you identify threats,
+   342→          strengthen passwords, and build real-world security skills through interactive learning.
+   343→        </motion.p>
+   344→
+   345→        <motion.div
+   346→          initial={{ opacity: 0, y: 40 }}
+   347→          animate={{ opacity: 1, y: 0 }}
+   348→          transition={{ duration: 0.8, delay: 0.7, ease: 'easeOut' }}
+   349→          className="flex flex-col sm:flex-row items-center justify-center gap-4"
+   350→        >
+   351→          <Button
+   352→            onClick={() => setCurrentPage('learn')}
+   353→            size="lg"
+   354→            className="bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold px-8 py-6 text-base hover:shadow-lg hover:shadow-cyan/25 hover:glow-cyan-strong transition-all duration-300 w-full sm:w-auto"
+   355→          >
+   356→            Get Started
+   357→            <ArrowRight className="ml-2 h-5 w-5" />
+   358→          </Button>
+   359→          <Button
+   360→            onClick={() => setCurrentPage('about')}
+   361→            variant="outline"
+   362→            size="lg"
+   363→            className="border-cyan/30 text-cyan hover:bg-cyan/5 hover:border-cyan/50 px-8 py-6 text-base transition-all duration-300 w-full sm:w-auto"
+   364→          >
+   365→            Learn More
+   366→          </Button>
+   367→        </motion.div>
+   368→
+   369→        {/* Quick stats strip */}
+   370→        <motion.div
+   371→          initial={{ opacity: 0, y: 20 }}
+   372→          animate={{ opacity: 1, y: 0 }}
+   373→          transition={{ duration: 0.8, delay: 1.2 }}
+   374→          className="mt-12 flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-sm"
+   375→        >
+   376→          <div className="badge-cyber">
+   377→            <span className="w-1.5 h-1.5 rounded-full bg-cyber-green animate-pulse-glow" />
+   378→            <span className="text-foreground font-semibold tabular-nums">50K+</span>
+   379→            <span className="text-muted-foreground normal-case tracking-normal">Users</span>
+   380→          </div>
+   381→          <div className="badge-cyber">
+   382→            <span className="w-1.5 h-1.5 rounded-full bg-cyber-amber animate-pulse-glow" />
+   383→            <span className="text-foreground font-semibold tabular-nums">10</span>
+   384→            <span className="text-muted-foreground normal-case tracking-normal">Modules</span>
+   385→          </div>
+   386→          <div className="badge-cyber">
+   387→            <span className="w-1.5 h-1.5 rounded-full bg-cyan animate-pulse-glow" />
+   388→            <span className="text-foreground font-semibold tabular-nums">6</span>
+   389→            <span className="text-muted-foreground normal-case tracking-normal">Tools</span>
+   390→          </div>
+   391→        </motion.div>
+   392→
+   393→        {/* Floating Icons */}
+   394→        <div className="absolute inset-0 pointer-events-none hidden lg:block" aria-hidden="true">
+   395→          <motion.div
+   396→            className="absolute top-10 left-[10%] text-cyan/20"
+   397→            animate={{ y: [0, -15, 0], rotate: [0, 5, 0] }}
+   398→            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+   399→          >
+   400→            <Shield className="h-12 w-12" />
+   401→          </motion.div>
+   402→          <motion.div
+   403→            className="absolute top-20 right-[12%] text-cyber-purple/20"
+   404→            animate={{ y: [0, 15, 0], rotate: [0, -5, 0] }}
+   405→            transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+   406→          >
+   407→            <Lock className="h-10 w-10" />
+   408→          </motion.div>
+   409→          <motion.div
+   410→            className="absolute bottom-20 left-[15%] text-cyber-teal/20"
+   411→            animate={{ y: [0, -10, 0], rotate: [0, 10, 0] }}
+   412→            transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
+   413→          >
+   414→            <Eye className="h-11 w-11" />
+   415→          </motion.div>
+   416→          <motion.div
+   417→            className="absolute bottom-10 right-[8%] text-cyber-green/20"
+   418→            animate={{ y: [0, 12, 0], rotate: [0, -8, 0] }}
+   419→            transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+   420→          >
+   421→            <Zap className="h-9 w-9" />
+   422→          </motion.div>
+   423→        </div>
+   424→      </div>
+   425→    </section>
+   426→  )
+   427→}
+   428→
+   429→// ─── Features Section ──────────────────────────────────────
+   430→function FeaturesSection() {
+   431→  const { setCurrentPage } = useAppStore()
+   432→
+   433→  const featurePageMap: Record<string, PageId> = {
+   434→    'phishing-detector': 'phishing',
+   435→    'password-checker': 'password',
+   436→    'cyber-quiz': 'quiz',
+   437→    'security-dashboard': 'dashboard',
+   438→    'ai-assistant': 'assistant',
+   439→    'learn-hub': 'learn',
+   440→  }
+   441→
+   442→  return (
+   443→    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+   444→      <div className="max-w-7xl mx-auto">
+   445→        <motion.div
+   446→          initial={{ opacity: 0, y: 30 }}
+   447→          whileInView={{ opacity: 1, y: 0 }}
+   448→          viewport={{ once: true }}
+   449→          transition={{ duration: 0.6 }}
+   450→          className="text-center mb-16"
+   451→        >
+   452→          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
+   453→            Powerful <span className="gradient-text">Security Tools</span>
+   454→          </h2>
+   455→          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+   456→          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+   457→            Everything you need to understand, detect, and prevent cyber threats — all in one platform.
+   458→          </p>
+   459→        </motion.div>
+   460→
+   461→        <motion.div
+   462→          variants={staggerContainer}
+   463→          initial="hidden"
+   464→          whileInView="visible"
+   465→          viewport={{ once: true, margin: '-50px' }}
+   466→          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+   467→        >
+   468→          {features.map((feature) => {
+   469→            const IconComp = iconMap[feature.icon] || Shield
+   470→            return (
+   471→              <motion.div key={feature.id} variants={fadeUp}>
+   472→                <Card
+   473→                  onClick={() => setCurrentPage(featurePageMap[feature.id] || 'home')}
+   474→                  className="card-shine glass border-cyan/10 cursor-pointer group hover:border-cyan/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-cyan/5 py-0 overflow-hidden"
+   475→                >
+   476→                  {/* Top gradient bar */}
+   477→                  <div className="h-0.5 w-full" style={{ background: `linear-gradient(90deg, ${feature.color}, transparent)` }} />
+   478→                  <CardContent className="px-6 py-6">
+   479→                    <div
+   480→                      className="w-12 h-12 rounded-lg flex items-center justify-center mb-4 transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg"
+   481→                      style={{ backgroundColor: `${feature.color}15`, border: `1px solid ${feature.color}30`, boxShadow: `0 0 0 0 ${feature.color}00`, }}
+   482→                    >
+   483→                      <IconComp className="h-6 w-6" style={{ color: feature.color }} />
+   484→                    </div>
+   485→                    <h3 className="text-foreground font-semibold text-lg mb-2 group-hover:text-cyan transition-colors duration-200">
+   486→                      {feature.title}
+   487→                    </h3>
+   488→                    <p className="text-muted-foreground text-sm leading-relaxed">
+   489→                      {feature.description}
+   490→                    </p>
+   491→                    <div className="mt-4 flex items-center gap-1 text-sm font-medium transition-all duration-200 opacity-0 group-hover:opacity-100" style={{ color: feature.color }}>
+   492→                      Try it now <ArrowRight className="h-4 w-4" />
+   493→                    </div>
+   494→                  </CardContent>
+   495→                </Card>
+   496→              </motion.div>
+   497→            )
+   498→          })}
+   499→        </motion.div>
+   500→      </div>
+   501→    </section>
+   502→  )
+   503→}
+   504→
+   505→// ─── Statistics Section ─────────────────────────────────────
+   506→function StatisticsSection() {
+   507→  return (
+   508→    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+   509→      {/* Background accent */}
+   510→      <div className="absolute inset-0 bg-gradient-to-b from-cyan/[0.02] via-transparent to-transparent pointer-events-none" />
+   511→
+   512→      <div className="max-w-7xl mx-auto">
+   513→        <motion.div
+   514→          initial={{ opacity: 0, y: 30 }}
+   515→          whileInView={{ opacity: 1, y: 0 }}
+   516→          viewport={{ once: true }}
+   517→          transition={{ duration: 0.6 }}
+   518→          className="text-center mb-16"
+   519→        >
+   520→          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
+   521→            The Threat <span className="gradient-text">Landscape</span>
+   522→          </h2>
+   523→          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+   524→          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+   525→            Understanding the scale of cybersecurity threats is the first step to protecting yourself.
+   526→          </p>
+   527→        </motion.div>
+   528→
+   529→        <motion.div
+   530→          variants={staggerContainer}
+   531→          initial="hidden"
+   532→          whileInView="visible"
+   533→          viewport={{ once: true, margin: '-50px' }}
+   534→          className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6"
+   535→        >
+   536→          {statistics.map((stat, index) => (
+   537→            <motion.div key={index} variants={fadeUp}>
+   538→              <Card className="glass border-cyan/10 text-center glow-cyan py-0 overflow-hidden hover:border-cyan/25 transition-all duration-300">
+   539→                {/* Top gradient line */}
+   540→                <div className="h-0.5 w-full bg-gradient-to-r from-cyan via-cyber-teal to-cyber-purple" />
+   541→                <CardContent className="px-6 py-6">
+   542→                  <div className="text-3xl sm:text-4xl font-bold text-cyan mb-2 stat-number">
+   543→                    <AnimatedCounter value={stat.value} suffix={stat.suffix} />
+   544→                  </div>
+   545→                  <h3 className="text-foreground font-semibold text-sm sm:text-base mb-1">
+   546→                    {stat.label}
+   547→                  </h3>
+   548→                  <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed">
+   549→                    {stat.description}
+   550→                  </p>
+   551→                </CardContent>
+   552→              </Card>
+   553→            </motion.div>
+   554→          ))}
+   555→        </motion.div>
+   556→      </div>
+   557→    </section>
+   558→  )
+   559→}
+   560→
+   561→// ─── Why ThreatZero Section ─────────────────────────────────
+   562→function WhyThreatZeroSection() {
+   563→  const reasons = [
+   564→    {
+   565→      icon: GraduationCap,
+   566→      title: 'Interactive Learning',
+   567→      description: 'Engage with hands-on modules that make cybersecurity concepts stick. Our interactive approach ensures you remember and apply what you learn.',
+   568→      color: '#00E5FF',
+   569→    },
+   570→    {
+   571→      icon: Cpu,
+   572→      title: 'AI-Powered Analysis',
+   573→      description: 'Leverage cutting-edge AI to detect phishing attempts, analyze passwords, and get personalized security recommendations in real time.',
+   574→      color: '#8B5CF6',
+   575→    },
+   576→    {
+   577→      icon: Wrench,
+   578→      title: 'Real-World Tools',
+   579→      description: 'Access practical security tools used by professionals. From phishing detectors to password checkers, build skills that matter.',
+   580→      color: '#22C55E',
+   581→    },
+   582→    {
+   583→      icon: BarChart3,
+   584→      title: 'Progress Tracking',
+   585→      description: 'Monitor your learning journey with a comprehensive dashboard. Track quiz scores, completed modules, and security improvements over time.',
+   586→      color: '#F59E0B',
+   587→    },
+   588→  ]
+   589→
+   590→  return (
+   591→    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+   592→      <div className="max-w-7xl mx-auto">
+   593→        <motion.div
+   594→          initial={{ opacity: 0, y: 30 }}
+   595→          whileInView={{ opacity: 1, y: 0 }}
+   596→          viewport={{ once: true }}
+   597→          transition={{ duration: 0.6 }}
+   598→          className="text-center mb-16"
+   599→        >
+   600→          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
+   601→            Why <span className="gradient-text">ThreatZero</span>?
+   602→          </h2>
+   603→          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+   604→          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+   605→            We combine AI technology with interactive education to deliver a cybersecurity experience that actually works.
+   606→          </p>
+   607→        </motion.div>
+   608→
+   609→        <motion.div
+   610→          variants={staggerContainer}
+   611→          initial="hidden"
+   612→          whileInView="visible"
+   613→          viewport={{ once: true, margin: '-50px' }}
+   614→          className="grid grid-cols-1 md:grid-cols-2 gap-6"
+   615→        >
+   616→          {reasons.map((reason, index) => (
+   617→            <motion.div key={index} variants={fadeUp}>
+   618→              <Card className="glass border-cyan/10 h-full group hover:border-cyan/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg py-0 overflow-hidden">
+   619→                <div className="h-0.5 w-full" style={{ background: `linear-gradient(90deg, ${reason.color}, transparent)` }} />
+   620→                <CardContent className="px-6 py-6">
+   621→                  <div className="flex items-start gap-4">
+   622→                    <div
+   623→                      className="shrink-0 w-12 h-12 rounded-lg flex items-center justify-center transition-transform duration-300 group-hover:scale-110"
+   624→                      style={{ backgroundColor: `${reason.color}15`, border: `1px solid ${reason.color}30` }}
+   625→                    >
+   626→                      <reason.icon className="h-6 w-6" style={{ color: reason.color }} />
+   627→                    </div>
+   628→                    <div>
+   629→                      <h3 className="text-foreground font-semibold text-lg mb-2 group-hover:text-cyan transition-colors duration-200">
+   630→                        {reason.title}
+   631→                      </h3>
+   632→                      <p className="text-muted-foreground text-sm leading-relaxed">
+   633→                        {reason.description}
+   634→                      </p>
+   635→                    </div>
+   636→                  </div>
+   637→                </CardContent>
+   638→              </Card>
+   639→            </motion.div>
+   640→          ))}
+   641→        </motion.div>
+   642→      </div>
+   643→    </section>
+   644→  )
+   645→}
+   646→
+   647→// ─── Security Checklist Section ─────────────────────────────
+   648→function SecurityChecklistSection() {
+   649→  const { progress, toggleChecklistItem, hydrated } = useUserProgress()
+   650→  // R3-D: also sync checklist state into the persisted progress store
+   651→  // so the new achievements system can react to checklist progress.
+   652→  const setChecklistItem = useProgressStore((s) => s.setChecklistItem)
+   653→  const checklistItems = [
+   654→    { id: '2fa', label: 'Enable two-factor authentication on all accounts', category: 'Auth' },
+   655→    { id: 'password-mgr', label: 'Use a password manager for unique passwords', category: 'Password' },
+   656→    { id: 'updates', label: 'Keep OS and software updated', category: 'Software' },
+   657→    { id: 'vpn', label: 'Use a VPN on public WiFi', category: 'Network' },
+   658→    { id: 'backup', label: 'Set up regular data backups', category: 'Backup' },
+   659→    { id: 'phishing', label: 'Learn to identify phishing emails', category: 'Phishing' },
+   660→    { id: 'privacy', label: 'Review social media privacy settings', category: 'Privacy' },
+   661→    { id: 'antivirus', label: 'Install reputable antivirus software', category: 'Malware' },
+   662→  ]
+   663→
+   664→  const completedSet = new Set(progress.checklistCompleted)
+   665→  const isChecked = (id: string) => completedSet.has(id)
+   666→
+   667→  const toggleItem = (id: string) => {
+   668→    // Mirror the new state into the persisted progress store.
+   669→    setChecklistItem(id, !isChecked(id))
+   670→    // Preserve existing behavior (old achievements panel + UI persistence).
+   671→    toggleChecklistItem(id)
+   672→  }
+   673→
+   674→  const completedCount = hydrated ? progress.checklistCompleted.length : 0
+   675→  const percentage = Math.round((completedCount / checklistItems.length) * 100)
+   676→
+   677→  return (
+   678→    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+   679→      <div className="max-w-4xl mx-auto">
+   680→        <motion.div
+   681→          initial={{ opacity: 0, y: 30 }}
+   682→          whileInView={{ opacity: 1, y: 0 }}
+   683→          viewport={{ once: true }}
+   684→          transition={{ duration: 0.6 }}
+   685→          className="text-center mb-12"
+   686→        >
+   687→          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
+   688→            Your Security <span className="gradient-text">Checklist</span>
+   689→          </h2>
+   690→          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+   691→          <p className="text-muted-foreground text-lg max-w-xl mx-auto">
+   692→            Track your essential security habits. Check off the items you&apos;ve completed.
+   693→          </p>
+   694→        </motion.div>
+   695→
+   696→        <motion.div
+   697→          initial={{ opacity: 0, y: 20 }}
+   698→          whileInView={{ opacity: 1, y: 0 }}
+   699→          viewport={{ once: true }}
+   700→          transition={{ duration: 0.5 }}
+   701→        >
+   702→          <Card className="glass border-cyan/10 overflow-hidden">
+   703→            {/* Progress bar */}
+   704→            <div className="px-6 pt-6">
+   705→              <div className="flex items-center justify-between mb-2">
+   706→                <span className="text-sm font-medium text-foreground">Security Readiness</span>
+   707→                <span className="text-sm font-bold text-cyan">{percentage}%</span>
+   708→              </div>
+   709→              <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+   710→                <motion.div
+   711→                  className="h-full rounded-full bg-gradient-to-r from-cyan to-cyber-teal"
+   712→                  initial={{ width: 0 }}
+   713→                  animate={{ width: `${percentage}%` }}
+   714→                  transition={{ duration: 0.5 }}
+   715→                />
+   716→              </div>
+   717→              <p className="text-xs text-muted-foreground mt-2">
+   718→                {completedCount} of {checklistItems.length} completed
+   719→                {percentage === 100 && ' — Excellent! 🎉'}
+   720→              </p>
+   721→            </div>
+   722→
+   723→            {/* Checklist items */}
+   724→            <div className="p-6 space-y-2">
+   725→              {checklistItems.map((item) => (
+   726→                <motion.button
+   727→                  key={item.id}
+   728→                  onClick={() => toggleItem(item.id)}
+   729→                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 text-left ${
+   730→                    isChecked(item.id)
+   731→                      ? 'bg-cyber-green/5 border border-cyber-green/20'
+   732→                      : 'bg-slate-800/30 border border-transparent hover:border-cyan/10 hover:bg-slate-800/50'
+   733→                  }`}
+   734→                  whileHover={{ x: 4 }}
+   735→                  whileTap={{ scale: 0.99 }}
+   736→                >
+   737→                  <div className={`w-5 h-5 rounded flex items-center justify-center shrink-0 transition-all duration-200 ${
+   738→                    isChecked(item.id)
+   739→                      ? 'bg-cyber-green text-white'
+   740→                      : 'border border-muted-foreground/30'
+   741→                  }`}>
+   742→                    {isChecked(item.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
+   743→                  </div>
+   744→                  <span className={`text-sm flex-1 transition-colors duration-200 ${
+   745→                    isChecked(item.id) ? 'text-cyber-green line-through' : 'text-foreground'
+   746→                  }`}>
+   747→                    {item.label}
+   748→                  </span>
+   749→                  <Badge variant="outline" className="text-[10px] border-cyan/20 text-cyan shrink-0">
+   750→                    {item.category}
+   751→                  </Badge>
+   752→                </motion.button>
+   753→              ))}
+   754→            </div>
+   755→          </Card>
+   756→        </motion.div>
+   757→      </div>
+   758→    </section>
+   759→  )
+   760→}
+   761→
+   762→// ─── Threat Feed Section ────────────────────────────────────
+   763→function ThreatFeedSection() {
+   764→  const [filter, setFilter] = useState<string>('All')
+   765→  const categories = ['All', 'Phishing', 'Malware', 'Ransomware', 'Data Breach', 'Vulnerability', 'Social Engineering']
+   766→
+   767→  const filteredFeed = filter === 'All'
+   768→    ? threatFeed
+   769→    : threatFeed.filter(item => item.category === filter)
+   770→
+   771→  const severityColors = {
+   772→    low: '#22C55E',
+   773→    medium: '#F59E0B',
+   774→    high: '#EF4444',
+   775→    critical: '#DC2626',
+   776→  }
+   777→
+   778→  return (
+   779→    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+   780→      <div className="max-w-7xl mx-auto">
+   781→        <motion.div
+   782→          initial={{ opacity: 0, y: 30 }}
+   783→          whileInView={{ opacity: 1, y: 0 }}
+   784→          viewport={{ once: true }}
+   785→          transition={{ duration: 0.6 }}
+   786→          className="text-center mb-12"
+   787→        >
+   788→          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyber-red/10 border border-cyber-red/20 text-cyber-red text-xs font-medium mb-4">
+   789→            <Radio className="h-3 w-3 animate-pulse" />
+   790→            LIVE THREAT INTELLIGENCE
+   791→          </div>
+   792→          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
+   793→            Real-Time <span className="gradient-text">Threat Feed</span>
+   794→          </h2>
+   795→          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+   796→          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+   797→            Stay informed about the latest cybersecurity threats and incidents from around the world.
+   798→          </p>
+   799→        </motion.div>
+   800→
+   801→        {/* Category Filters */}
+   802→        <motion.div
+   803→          initial={{ opacity: 0, y: 10 }}
+   804→          whileInView={{ opacity: 1, y: 0 }}
+   805→          viewport={{ once: true }}
+   806→          transition={{ duration: 0.4 }}
+   807→          className="flex flex-wrap items-center justify-center gap-2 mb-8"
+   808→        >
+   809→          {categories.map(cat => (
+   810→            <button
+   811→              key={cat}
+   812→              onClick={() => setFilter(cat)}
+   813→              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
+   814→                filter === cat
+   815→                  ? 'bg-cyan/15 text-cyan border border-cyan/30'
+   816→                  : 'bg-slate-800/30 text-muted-foreground border border-transparent hover:border-cyan/10 hover:text-foreground'
+   817→              }`}
+   818→            >
+   819→              {cat}
+   820→            </button>
+   821→          ))}
+   822→        </motion.div>
+   823→
+   824→        {/* Threat Feed List */}
+   825→        <motion.div
+   826→          variants={staggerContainer}
+   827→          initial="hidden"
+   828→          whileInView="visible"
+   829→          viewport={{ once: true, margin: '-50px' }}
+   830→          className="space-y-3 max-h-[600px] overflow-y-auto pr-2"
+   831→        >
+   832→          {filteredFeed.map((item) => {
+   833→            const severityColor = severityColors[item.severity]
+   834→            return (
+   835→              <motion.div key={item.id} variants={fadeUp}>
+   836→                <Card className="glass border-cyan/10 hover:border-cyan/20 transition-all duration-300 py-0 overflow-hidden">
+   837→                  <div className="h-0.5 w-full" style={{ background: `linear-gradient(90deg, ${severityColor}, transparent)` }} />
+   838→                  <CardContent className="px-5 py-4">
+   839→                    <div className="flex items-start gap-4">
+   840→                      <div
+   841→                        className="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center"
+   842→                        style={{ backgroundColor: `${severityColor}15`, border: `1px solid ${severityColor}30` }}
+   843→                      >
+   844→                        <AlertTriangle className="h-5 w-5" style={{ color: severityColor }} />
+   845→                      </div>
+   846→                      <div className="flex-1 min-w-0">
+   847→                        <div className="flex items-start justify-between gap-2 mb-1">
+   848→                          <h3 className="font-semibold text-sm leading-snug">
+   849→                            {item.title}
+   850→                          </h3>
+   851→                          <Badge
+   852→                            variant="outline"
+   853→                            className="text-[10px] shrink-0 uppercase font-semibold"
+   854→                            style={{ borderColor: `${severityColor}40`, color: severityColor }}
+   855→                          >
+   856→                            {item.severity}
+   857→                          </Badge>
+   858→                        </div>
+   859→                        <p className="text-xs text-muted-foreground leading-relaxed mb-2 line-clamp-2">
+   860→                          {item.description}
+   861→                        </p>
+   862→                        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+   863→                          <Badge variant="outline" className="text-[10px] border-cyan/20 text-cyan">
+   864→                            {item.category}
+   865→                          </Badge>
+   866→                          <span className="flex items-center gap-1">
+   867→                            <Newspaper className="h-3 w-3" />
+   868→                            {item.source}
+   869→                          </span>
+   870→                          <span className="flex items-center gap-1">
+   871→                            <Activity className="h-3 w-3" />
+   872→                            {item.time}
+   873→                          </span>
+   874→                        </div>
+   875→                      </div>
+   876→                    </div>
+   877→                  </CardContent>
+   878→                </Card>
+   879→              </motion.div>
+   880→            )
+   881→          })}
+   882→        </motion.div>
+   883→      </div>
+   884→    </section>
+   885→  )
+   886→}
+   887→
+   888→// ─── Security Glossary Section ──────────────────────────────
+   889→function SecurityGlossarySection() {
+   890→  const [search, setSearch] = useState('')
+   891→  const [selectedCategory, setSelectedCategory] = useState<string>('All')
+   892→  const categories = ['All', 'Threats', 'Defense', 'Network', 'Crypto', 'General']
+   893→
+   894→  const filtered = glossaryTerms.filter(term => {
+   895→    const matchesSearch = term.term.toLowerCase().includes(search.toLowerCase()) ||
+   896→      term.definition.toLowerCase().includes(search.toLowerCase())
+   897→    const matchesCategory = selectedCategory === 'All' || term.category === selectedCategory
+   898→    return matchesSearch && matchesCategory
+   899→  })
+   900→
+   901→  const categoryColors: Record<string, string> = {
+   902→    Threats: '#EF4444',
+   903→    Defense: '#22C55E',
+   904→    Network: '#3B82F6',
+   905→    Crypto: '#8B5CF6',
+   906→    General: '#F59E0B',
+   907→  }
+   908→
+   909→  return (
+   910→    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+   911→      <div className="max-w-5xl mx-auto">
+   912→        <motion.div
+   913→          initial={{ opacity: 0, y: 30 }}
+   914→          whileInView={{ opacity: 1, y: 0 }}
+   915→          viewport={{ once: true }}
+   916→          transition={{ duration: 0.6 }}
+   917→          className="text-center mb-12"
+   918→        >
+   919→          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan/10 border border-cyan/20 text-cyan text-xs font-medium mb-4">
+   920→            <BookOpen className="h-3 w-3" />
+   921→            KNOWLEDGE BASE
+   922→          </div>
+   923→          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
+   924→            Security <span className="gradient-text">Glossary</span>
+   925→          </h2>
+   926→          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+   927→          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+   928→            Essential cybersecurity terms and concepts explained. Search or filter by category.
+   929→          </p>
+   930→        </motion.div>
+   931→
+   932→        {/* Search & Filters */}
+   933→        <motion.div
+   934→          initial={{ opacity: 0, y: 10 }}
+   935→          whileInView={{ opacity: 1, y: 0 }}
+   936→          viewport={{ once: true }}
+   937→          transition={{ duration: 0.4 }}
+   938→          className="flex flex-col sm:flex-row gap-3 mb-8"
+   939→        >
+   940→          <div className="relative flex-1">
+   941→            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   942→            <input
+   943→              type="text"
+   944→              value={search}
+   945→              onChange={(e) => setSearch(e.target.value)}
+   946→              placeholder="Search terms..."
+   947→              className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-slate-800/40 border border-cyan/10 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-cyan/30 focus:ring-1 focus:ring-cyan/20 transition-all"
+   948→            />
+   949→          </div>
+   950→          <div className="flex flex-wrap gap-2">
+   951→            {categories.map(cat => (
+   952→              <button
+   953→                key={cat}
+   954→                onClick={() => setSelectedCategory(cat)}
+   955→                className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
+   956→                  selectedCategory === cat
+   957→                    ? 'bg-cyan/15 text-cyan border border-cyan/30'
+   958→                    : 'bg-slate-800/30 text-muted-foreground border border-transparent hover:border-cyan/10 hover:text-foreground'
+   959→                }`}
+   960→              >
+   961→                {cat}
+   962→              </button>
+   963→            ))}
+   964→          </div>
+   965→        </motion.div>
+   966→
+   967→        {/* Glossary Grid */}
+   968→        <motion.div
+   969→          variants={staggerContainer}
+   970→          initial="hidden"
+   971→          whileInView="visible"
+   972→          viewport={{ once: true, margin: '-50px' }}
+   973→          className="grid grid-cols-1 md:grid-cols-2 gap-3"
+   974→        >
+   975→          {filtered.map((term) => {
+   976→            const color = categoryColors[term.category]
+   977→            return (
+   978→              <motion.div key={term.id} variants={fadeUp}>
+   979→                <Card className="glass border-cyan/10 hover:border-cyan/20 transition-all duration-300 hover:-translate-y-0.5 py-0 overflow-hidden h-full">
+   980→                  <div className="h-0.5 w-full" style={{ background: `linear-gradient(90deg, ${color}, transparent)` }} />
+   981→                  <CardContent className="px-5 py-4">
+   982→                    <div className="flex items-start justify-between gap-2 mb-2">
+   983→                      <h3 className="font-semibold text-base" style={{ color }}>
+   984→                        {term.term}
+   985→                      </h3>
+   986→                      <Badge
+   987→                        variant="outline"
+   988→                        className="text-[10px] shrink-0"
+   989→                        style={{ borderColor: `${color}40`, color }}
+   990→                      >
+   991→                        {term.category}
+   992→                      </Badge>
+   993→                    </div>
+   994→                    <p className="text-sm text-muted-foreground leading-relaxed">
+   995→                      {term.definition}
+   996→                    </p>
+   997→                  </CardContent>
+   998→                </Card>
+   999→              </motion.div>
+  1000→            )
+  1001→          })}
+  1002→        </motion.div>
+  1003→
+  1004→        {filtered.length === 0 && (
+  1005→          <div className="text-center py-12 text-muted-foreground">
+  1006→            <BookOpen className="h-10 w-10 mx-auto mb-3 opacity-50" />
+  1007→            <p>No terms found. Try a different search.</p>
+  1008→          </div>
+  1009→        )}
+  1010→      </div>
+  1011→    </section>
+  1012→  )
+  1013→}
+  1014→
+  1015→// ─── CTA Section ────────────────────────────────────────────
+  1016→function CTASection() {
+  1017→  const { setCurrentPage } = useAppStore()
+  1018→
+  1019→  return (
+  1020→    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+  1021→      <div className="max-w-4xl mx-auto">
+  1022→        <motion.div
+  1023→          initial={{ opacity: 0, y: 30 }}
+  1024→          whileInView={{ opacity: 1, y: 0 }}
+  1025→          viewport={{ once: true }}
+  1026→          transition={{ duration: 0.6 }}
+  1027→          className="relative rounded-2xl overflow-hidden"
+  1028→        >
+  1029→          {/* Background glow */}
+  1030→          <div className="absolute inset-0 bg-gradient-to-br from-cyan/10 via-cyber-purple/5 to-transparent" />
+  1031→          <div className="absolute inset-0 glass border border-cyan/20 rounded-2xl" />
+  1032→
+  1033→          <div className="relative z-10 text-center py-16 px-8">
+  1034→            <motion.div
+  1035→              initial={{ opacity: 0, scale: 0.9 }}
+  1036→              whileInView={{ opacity: 1, scale: 1 }}
+  1037→              viewport={{ once: true }}
+  1038→              transition={{ duration: 0.5 }}
+  1039→              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan/10 border border-cyan/20 text-cyan text-sm font-medium mb-6"
+  1040→            >
+  1041→              <ShieldCheck className="h-4 w-4" />
+  1042→              Start Your Security Journey
+  1043→            </motion.div>
+  1044→
+  1045→            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
+  1046→              Ready to Strengthen Your{' '}
+  1047→              <span className="gradient-text">Cybersecurity</span>?
+  1048→            </h2>
+  1049→            <p className="text-muted-foreground text-lg max-w-xl mx-auto mb-8">
+  1050→              Join thousands of users who have taken control of their digital security.
+  1051→              Start learning today — it&apos;s free.
+  1052→            </p>
+  1053→
+  1054→            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+  1055→              <Button
+  1056→                onClick={() => setCurrentPage('learn')}
+  1057→                size="lg"
+  1058→                className="bg-gradient-to-r from-cyan to-cyber-teal text-slate-950 font-semibold px-8 py-6 text-base hover:shadow-lg hover:shadow-cyan/25 transition-all duration-300"
+  1059→              >
+  1060→                Start Learning
+  1061→                <ArrowRight className="ml-2 h-5 w-5" />
+  1062→              </Button>
+  1063→              <Button
+  1064→                onClick={() => setCurrentPage('phishing')}
+  1065→                variant="outline"
+  1066→                size="lg"
+  1067→                className="border-cyan/30 text-cyan hover:bg-cyan/5 hover:border-cyan/50 px-8 py-6 text-base transition-all duration-300"
+  1068→              >
+  1069→                Try Phishing Detector
+  1070→              </Button>
+  1071→            </div>
+  1072→          </div>
+  1073→        </motion.div>
+  1074→      </div>
+  1075→    </section>
+  1076→  )
+  1077→}
+  1078→
+  1079→// ─── Interactive Demo Preview ───────────────────────────────
+  1080→function DemoPreviewSection() {
+  1081→  const { setCurrentPage } = useAppStore()
+  1082→
+  1083→  const demos = [
+  1084→    {
+  1085→      page: 'phishing' as PageId,
+  1086→      icon: Search,
+  1087→      title: 'Phishing Detector',
+  1088→      description: 'Paste a suspicious email or URL to check if it\'s a phishing attempt',
+  1089→      color: '#EF4444',
+  1090→      preview: 'Analyze suspicious emails & URLs...',
+  1091→    },
+  1092→    {
+  1093→      page: 'password' as PageId,
+  1094→      icon: Lock,
+  1095→      title: 'Password Checker',
+  1096→      description: 'Test your password strength and get improvement suggestions',
+  1097→      color: '#00E5FF',
+  1098→      preview: 'Check password strength...',
+  1099→    },
+  1100→    {
+  1101→      page: 'quiz' as PageId,
+  1102→      icon: Brain,
+  1103→      title: 'Cyber Quiz',
+  1104→      description: 'Test your cybersecurity knowledge with interactive quizzes',
+  1105→      color: '#8B5CF6',
+  1106→      preview: 'Start your security quiz...',
+  1107→    },
+  1108→  ]
+  1109→
+  1110→  return (
+  1111→    <section className="relative py-24 px-4 sm:px-6 lg:px-8">
+  1112→      <div className="max-w-7xl mx-auto">
+  1113→        <motion.div
+  1114→          initial={{ opacity: 0, y: 30 }}
+  1115→          whileInView={{ opacity: 1, y: 0 }}
+  1116→          viewport={{ once: true }}
+  1117→          transition={{ duration: 0.6 }}
+  1118→          className="text-center mb-16"
+  1119→        >
+  1120→          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-balance">
+  1121→            Try Our <span className="gradient-text">Security Tools</span>
+  1122→          </h2>
+  1123→          <div className="w-24 h-1 bg-gradient-to-r from-cyan to-cyber-purple mx-auto rounded-full mb-4" />
+  1124→          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+  1125→            Get hands-on experience with our AI-powered security tools. Click any card to start.
+  1126→          </p>
+  1127→        </motion.div>
+  1128→
+  1129→        <motion.div
+  1130→          variants={staggerContainer}
+  1131→          initial="hidden"
+  1132→          whileInView="visible"
+  1133→          viewport={{ once: true, margin: '-50px' }}
+  1134→          className="grid grid-cols-1 md:grid-cols-3 gap-6"
+  1135→        >
+  1136→          {demos.map((demo) => (
+  1137→            <motion.div key={demo.page} variants={fadeUp}>
+  1138→              <Card
+  1139→                onClick={() => setCurrentPage(demo.page)}
+  1140→                className="glass border-cyan/10 cursor-pointer group hover:border-cyan/25 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-cyan/5 py-0 overflow-hidden"
+  1141→              >
+  1142→                {/* Top accent bar */}
+  1143→                <div className="h-1 w-full" style={{ background: `linear-gradient(90deg, ${demo.color}, transparent)` }} />
+  1144→                <CardContent className="px-6 py-5">
+  1145→                  <div className="flex items-center gap-3 mb-4">
+  1146→                    <div
+  1147→                      className="w-10 h-10 rounded-lg flex items-center justify-center"
+  1148→                      style={{ backgroundColor: `${demo.color}15`, border: `1px solid ${demo.color}30` }}
+  1149→                    >
+  1150→                      <demo.icon className="h-5 w-5" style={{ color: demo.color }} />
+  1151→                    </div>
+  1152→                    <h3 className="text-foreground font-semibold group-hover:text-cyan transition-colors duration-200">
+  1153→                      {demo.title}
+  1154→                    </h3>
+  1155→                  </div>
+  1156→                  <p className="text-muted-foreground text-sm mb-4 leading-relaxed">
+  1157→                    {demo.description}
+  1158→                  </p>
+  1159→                  {/* Mini preview terminal */}
+  1160→                  <div className="bg-slate-950/50 rounded-lg p-3 border border-cyan/5 font-mono text-xs text-muted-foreground">
+  1161→                    <div className="flex items-center gap-1.5 mb-2">
+  1162→                      <div className="w-2 h-2 rounded-full bg-cyber-red/60" />
+  1163→                      <div className="w-2 h-2 rounded-full bg-cyber-amber/60" />
+  1164→                      <div className="w-2 h-2 rounded-full bg-cyber-green/60" />
+  1165→                    </div>
+  1166→                    <span className="text-cyan/60">$</span>{' '}
+  1167→                    <span className="group-hover:text-cyan/80 transition-colors duration-300">
+  1168→                      {demo.preview}
+  1169→                    </span>
+  1170→                    <span className="animate-pulse-glow text-cyan ml-0.5">▌</span>
+  1171→                  </div>
+  1172→                  <div className="mt-4 flex items-center gap-1 text-sm font-medium transition-all duration-200 opacity-0 group-hover:opacity-100" style={{ color: demo.color }}>
+  1173→                    Launch tool <ArrowRight className="h-4 w-4" />
+  1174→                  </div>
+  1175→                </CardContent>
+  1176→              </Card>
+  1177→            </motion.div>
+  1178→          ))}
+  1179→        </motion.div>
+  1180→      </div>
+  1181→    </section>
+  1182→  )
+  1183→}
+  1184→
+  1185→// ─── Home Page (Main Export) ────────────────────────────────
+  1186→export function HomePage() {
+  1187→  return (
+  1188→    <main className="relative z-10">
+  1189→      <ThreatAlertBanner />
+  1190→      <HeroSection />
+  1191→      <HomeAuthBanner />
+  1192→      <SecurityTipBanner />
+  1193→      <FeaturesSection />
+  1194→      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8" aria-hidden="true">
+  1195→        <div className="divider-cyber" />
+  1196→      </div>
+  1197→      <StatisticsSection />
+  1198→      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8" aria-hidden="true">
+  1199→        <div className="divider-cyber" />
+  1200→      </div>
+  1201→      <ThreatFeedSection />
+  1202→      <SecurityChecklistSection />
+  1203→      <WhyThreatZeroSection />
+  1204→      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8" aria-hidden="true">
+  1205→        <div className="divider-cyber" />
+  1206→      </div>
+  1207→      <SecurityGlossarySection />
+  1208→      <DemoPreviewSection />
+  1209→      <CTASection />
+  1210→    </main>
+  1211→  )
+  1212→}
+  1213→

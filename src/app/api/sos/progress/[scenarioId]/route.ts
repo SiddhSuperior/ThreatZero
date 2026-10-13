@@ -26,6 +26,12 @@ export async function DELETE(
 ) {
   try {
     const supabase = await createClient()
+    if (!supabase) {
+      return NextResponse.json(
+        { ok: false, error: 'Authentication is not configured on this server. Guest progress lives in your browser only.' },
+        { status: 503 }
+      )
+    }
     const {
       data: { user },
     } = await supabase.auth.getUser()

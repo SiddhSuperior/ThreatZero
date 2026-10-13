@@ -1267,3 +1267,123 @@
   100% { background-position: 40px 40px, 40px 40px; }
 }
 
+/* ═──────────────────────────────────────────────────────────╡
+   Phase E1 — UI/UX foundation: accessibility + consistency
+   ═──────────────────────────────────────────────────────────╡ */
+
+/* Global keyboard focus ring — visible, accessible, overridable.
+   Applies to all focusable elements that don't carry a custom
+   focus style. Uses the theme ring color so it adapts to light/dark. */
+@layer base {
+  :where(a, button, [role="button"], input, select, textarea, summary,
+    [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+}
+
+/* Reduced-motion: respect the OS preference. Disables CSS animations,
+   transitions, and infinite loops so the UI stays calm for users who
+   request reduced motion. Framer Motion components that read
+   useReducedMotion() also benefit. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-float,
+  .animate-scanline,
+  .animate-glow-pulse,
+  .animate-cyber-spin,
+  .animate-pulse-glow,
+  .animate-marquee,
+  .animate-shimmer-text,
+  .text-gradient-animated,
+  .bg-grid-move,
+  .gradient-border-animated::before,
+  .ring-pulse::before,
+  .ring-pulse::after,
+  .pulse-ring::before,
+  .status-dot,
+  .stat-bar-pulse::after,
+  .badge-glow,
+  .shimmer,
+  .skeleton-cyber,
+  .border-pulse-cyan,
+  .success-pulse {
+    animation: none !important;
+  }
+}
+
+/* Consistent section heading block — use .section-heading on the
+   wrapper for uniform rhythm across Home / Dashboard / tools. */
+.section-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 3rem;
+}
+.section-heading .section-rule {
+  width: 6rem;
+  height: 0.25rem;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #00E5FF, #8B5CF6);
+  margin-top: 0.75rem;
+  margin-bottom: 1rem;
+}
+.light .section-heading .section-rule {
+  background: linear-gradient(90deg, #0891b2, #7c3aed);
+}
+
+/* Consistent card padding token — pair with glass cards */
+.card-pad-md { padding: 1.5rem; }
+.card-pad-lg { padding: 1.5rem; }
+@media (min-width: 768px) {
+  .card-pad-lg { padding: 2rem; }
+}
+
+/* Skip-to-content link — accessible keyboard navigation */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  z-index: 100;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  background: rgba(0, 229, 255, 0.95);
+  color: #020617;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: top 0.2s ease;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Visually-hidden text for screen readers (complements sr-only) */
+.tz-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Consistent disabled state for buttons/inputs */
+.tz-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+

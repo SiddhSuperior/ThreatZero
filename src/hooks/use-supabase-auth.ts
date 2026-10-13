@@ -56,9 +56,23 @@ export function useSupabaseAuth() {
     let active = true
 
     ;(async () => {
-      const { createClient } = await import('@/lib/supabase/client')
+      const mod = await import('@/lib/supabase/client')
       if (!active) return
-      const supabase = createClient()
+      const supabase = mod.createClient()
+
+      // Supabase not configured (missing env vars) — degrade gracefully to
+      // a permanent guest state instead of crashing the render.
+      if (!supabase) {
+        if (!mountedRef.current) return
+        setState({
+          session: null,
+          user: null,
+          loading: false,
+          error: 'Auth is not configured on this server. You can continue as a guest.',
+        })
+        return
+      }
+
       clientRef.current = supabase
 
       // Initial session load.
@@ -94,7 +108,7 @@ export function useSupabaseAuth() {
   const signUp = useCallback(
     async ({ email, password }: SignUpInput): Promise<AuthResult> => {
       const supabase = clientRef.current
-      if (!supabase) return { error: 'Auth is still loading. Please try again.', needsEmailConfirmation: false }
+      if (!supabase) return { error: 'Authentication is not available on this server. You can continue as a guest.', needsEmailConfirmation: false }
 
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -117,7 +131,7 @@ export function useSupabaseAuth() {
   const signIn = useCallback(
     async ({ email, password }: SignInInput): Promise<AuthResult> => {
       const supabase = clientRef.current
-      if (!supabase) return { error: 'Auth is still loading. Please try again.', needsEmailConfirmation: false }
+      if (!supabase) return { error: 'Authentication is not available on this server. You can continue as a guest.', needsEmailConfirmation: false }
 
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
@@ -134,7 +148,7 @@ export function useSupabaseAuth() {
 
   const signOut = useCallback(async (): Promise<{ error: string | null }> => {
     const supabase = clientRef.current
-    if (!supabase) return { error: 'Auth is still loading.' }
+    if (!supabase) return { error: 'Authentication is not available on this server.' }
 
     const { error } = await supabase.auth.signOut()
     if (error) {

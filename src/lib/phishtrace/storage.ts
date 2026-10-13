@@ -151,6 +151,9 @@ export async function saveScanForUser(
 ): Promise<{ saved: boolean; scanId?: string; error?: string }> {
   try {
     const supabase = await createClient()
+    if (!supabase) {
+      return { saved: false, error: 'Database not configured on this server.' }
+    }
 
     const insert: Database['public']['Tables']['phish_scans']['Insert'] = {
       user_id: userId,
@@ -200,6 +203,7 @@ export async function getAuthenticatedUserId(
 ): Promise<string | null> {
   try {
     const client = supabase ?? (await createClient())
+    if (!client) return null
     const {
       data: { user },
     } = await client.auth.getUser()
@@ -229,6 +233,16 @@ export async function listScansForUser(
 
   try {
     const supabase = await createClient()
+    if (!supabase) {
+      return {
+        items: [],
+        page: safePage,
+        pageSize: safeSize,
+        total: 0,
+        hasMore: false,
+        error: 'Database not configured on this server.',
+      }
+    }
 
     // Count + page in a single round-trip via a range + head count.
     const [countResult, pageResult] = await Promise.all([
@@ -293,6 +307,7 @@ export async function getScanForUser(
 ): Promise<ScanHistoryDetail | null> {
   try {
     const supabase = await createClient()
+    if (!supabase) return null
 
     const { data, error } = await supabase
       .from('phish_scans')

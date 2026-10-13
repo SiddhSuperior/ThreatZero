@@ -403,15 +403,19 @@ export default function DashboardPage() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="mx-auto max-w-7xl space-y-6 p-4 md:p-6 pt-24"
+      className="mx-auto max-w-7xl space-y-8 p-4 md:p-6 pt-24"
     >
       {/* ─── Dashboard Header ──────────────────────────────── */}
       <motion.div variants={itemVariants} className="flex flex-col items-center gap-6 md:flex-row md:items-start md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold md:text-4xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass border-cyan/20 text-cyan text-xs font-medium mb-3">
+            <Shield className="h-3.5 w-3.5" />
+            Security Posture Overview
+          </div>
+          <h1 className="text-3xl font-bold md:text-4xl tracking-tight">
             <span className="gradient-text">Security Dashboard</span>
           </h1>
-          <p className="mt-2 text-muted-foreground">Monitor your cybersecurity posture and track your learning journey</p>
+          <p className="mt-2 text-muted-foreground max-w-xl">Monitor your cybersecurity posture and track your learning journey</p>
         </div>
         <div className="card-glow-cyan flex flex-col items-center gap-2 rounded-xl border border-cyan/10 p-4">
           <CircularGauge value={securityScore} />
@@ -422,7 +426,7 @@ export default function DashboardPage() {
       {/* ─── Stat Cards ────────────────────────────────────── */}
       <motion.div variants={itemVariants} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Learning Progress */}
-        <Card className="card-shine glass border-0">
+        <Card className="card-shine card-lift glass border-0">
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -439,7 +443,7 @@ export default function DashboardPage() {
         </Card>
 
         {/* Completed Lessons */}
-        <Card className="card-shine glass border-0">
+        <Card className="card-shine card-lift glass border-0">
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -458,7 +462,7 @@ export default function DashboardPage() {
         </Card>
 
         {/* Password Health */}
-        <Card className="card-shine glass border-0">
+        <Card className="card-shine card-lift glass border-0">
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -479,7 +483,7 @@ export default function DashboardPage() {
         </Card>
 
         {/* Quiz Score */}
-        <Card className="card-shine glass border-0">
+        <Card className="card-shine card-lift glass border-0">
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -530,6 +534,7 @@ export default function DashboardPage() {
                 <TrendingUp className="h-5 w-5 text-cyan" />
                 Weekly Learning Activity
               </CardTitle>
+              <p className="text-xs text-muted-foreground">Lessons and quizzes completed over the past week</p>
             </CardHeader>
             <CardContent>
               <div className="h-72">
@@ -566,6 +571,7 @@ export default function DashboardPage() {
                 <Shield className="h-5 w-5 text-cyber-red" />
                 Threat Categories
               </CardTitle>
+              <p className="text-xs text-muted-foreground">Distribution of tracked threat types</p>
             </CardHeader>
             <CardContent>
               <div className="h-72">
@@ -627,8 +633,15 @@ export default function DashboardPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="max-h-80 space-y-1 overflow-y-auto pr-1">
-                {recentActivity.map((activity, index) => (
+              <div className="max-h-80 space-y-1 overflow-y-auto pr-1 scrollbar-cyber">
+                {recentActivity.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-10 text-center">
+                    <Clock className="h-8 w-8 text-muted-foreground/40 mb-2" />
+                    <p className="text-sm text-muted-foreground">No recent activity yet.</p>
+                    <p className="text-xs text-muted-foreground/70 mt-1">Start a lesson or scan a URL to see it here.</p>
+                  </div>
+                ) : (
+                  recentActivity.map((activity, index) => (
                   <motion.div
                     key={index}
                     initial={{ opacity: 0, x: -10 }}
@@ -644,7 +657,8 @@ export default function DashboardPage() {
                       <p className="text-xs text-muted-foreground">{activity.time}</p>
                     </div>
                   </motion.div>
-                ))}
+                  ))
+                )}
               </div>
             </CardContent>
           </Card>
