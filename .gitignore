@@ -54,3 +54,7 @@ prompt
 server.log
 # Skills directory
 /skills/
+db/custom.db
+db/custom.db
+tool-results/
+download/qa/
