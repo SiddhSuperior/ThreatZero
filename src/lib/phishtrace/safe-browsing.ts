@@ -15,8 +15,10 @@
  *
  * ── Endpoint (v5) ────────────────────────────────────────────────────────────
  *   GET https://safebrowsing.googleapis.com/v5/urls:search
- *      ?x-goog-api-key=<API_KEY>
+ *      ?alt=json
  *      &urls=<URL_ENCODED_URL>
+ *   X-goog-api-key: <API_KEY>   (header — the v5 endpoint does NOT accept the
+ *   key as an `x-goog-api-key` query parameter; it returns 403 ACCESS_DENIED)
  *
  *   Successful responses are a JSON object. A `threats` array (each item
  *   carrying `threatTypes: string[]` and an optional `expireTime` ISO string)
@@ -139,7 +141,8 @@ export async function lookupSafeBrowsing(
 
   // ── 2. Build the request ──────────────────────────────────────────────
   const endpoint = new URL(SB_V5_ENDPOINT)
-  endpoint.searchParams.set('x-goog-api-key', apiKey)
+  // v5 responds with protobuf unless `alt=json` is requested.
+  endpoint.searchParams.set('alt', 'json')
   endpoint.searchParams.set('urls', canonicalUrl)
 
   const controller = new AbortController()
@@ -151,6 +154,7 @@ export async function lookupSafeBrowsing(
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
+        'X-goog-api-key': apiKey,
       },
       // Never send credentials or cookies upstream.
       credentials: 'omit',
